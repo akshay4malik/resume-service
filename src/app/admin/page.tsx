@@ -2,6 +2,7 @@
 
 import React, { useEffect, useState, useMemo } from 'react';
 import Link from 'next/link';
+import { useRouter } from 'next/navigation';
 import { useAuth } from '@/components/auth/AuthProvider';
 import { UserMenu } from '@/components/auth/UserMenu';
 import {
@@ -76,6 +77,7 @@ interface AdminGrantRow {
 }
 
 export default function AdminConsolePage() {
+  const router = useRouter();
   const { user, refreshCredits, loading: authLoading } = useAuth();
 
   const [isAdmin, setIsAdmin] = useState<boolean | null>(null);
@@ -100,15 +102,24 @@ export default function AdminConsolePage() {
 
   // 1. Verify admin privilege
   useEffect(() => {
+    if (authLoading) return;
+
     if (!user) {
       setIsAdmin(false);
       setLoading(false);
+      router.replace('/');
       return;
     }
 
     const checkAdmin = async () => {
       try {
         const res = await fetch('/api/admin/check');
+        if (!res.ok) {
+          setIsAdmin(false);
+          setLoading(false);
+          router.replace('/');
+          return;
+        }
         const data = await res.json();
         if (data.isAdmin) {
           setIsAdmin(true);
@@ -116,16 +127,17 @@ export default function AdminConsolePage() {
         } else {
           setIsAdmin(false);
           setLoading(false);
+          router.replace('/');
         }
-      } catch (err) {
-        console.error('Failed to verify admin status:', err);
+      } catch {
         setIsAdmin(false);
         setLoading(false);
+        router.replace('/');
       }
     };
 
     checkAdmin();
-  }, [user]);
+  }, [user, authLoading, router]);
 
   // 2. Fetch all admin stats & data
   const fetchAdminData = async () => {
@@ -218,35 +230,16 @@ export default function AdminConsolePage() {
 
   if (authLoading || loading) {
     return (
-      <div className="min-h-screen bg-slate-50 flex flex-col items-center justify-center text-slate-500">
-        <Loader2 className="w-8 h-8 animate-spin text-indigo-600 mb-3" />
-        <p className="text-xs font-semibold text-slate-600">Verifying Admin Permissions...</p>
+      <div className="min-h-screen bg-slate-50 flex flex-col items-center justify-center text-slate-400">
+        <Loader2 className="w-6 h-6 animate-spin text-slate-400" />
       </div>
     );
   }
 
-  // Not logged in or not admin
-  if (!user || isAdmin === false) {
-    return (
-      <div className="min-h-screen bg-slate-50 flex flex-col items-center justify-center p-6 text-center">
-        <div className="w-16 h-16 rounded-2xl bg-red-50 text-red-600 border border-red-200 flex items-center justify-center mb-4">
-          <AlertCircle className="w-8 h-8" />
-        </div>
-        <h2 className="text-xl font-bold text-slate-900 mb-2">Admin Access Required</h2>
-        <p className="text-xs text-slate-600 max-w-md mb-6 leading-relaxed">
-          The email <span className="font-semibold text-slate-800">{user?.email || 'you are signed in with'}</span> does
-          not have administrator privileges. To grant access, add this email to{' '}
-          <code className="bg-slate-200 px-1.5 py-0.5 rounded text-slate-800 font-mono text-[11px]">ADMIN_EMAIL</code> in
-          your environment configuration.
-        </p>
-        <Link
-          href="/"
-          className="px-5 py-2.5 rounded-xl bg-slate-900 text-white font-semibold text-xs hover:bg-slate-800 transition shadow-xs"
-        >
-          Return to Home
-        </Link>
-      </div>
-    );
+  // Unauthorized or non-admin visitors are redirected to '/' immediately.
+  // Render nothing to prevent any UI flicker or exposure of admin console existence.
+  if (!user || isAdmin !== true) {
+    return null;
   }
 
   return (

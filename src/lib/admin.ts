@@ -11,6 +11,8 @@
 
 import { SupabaseClient } from '@supabase/supabase-js'
 
+export const DEFAULT_ADMIN_EMAILS = ['air.akshaymalik@gmail.com']
+
 export function getAdminEmails(): string[] {
   let envEmail = (
     process.env.ADMIN_EMAIL ||
@@ -19,20 +21,23 @@ export function getAdminEmails(): string[] {
     ''
   ).trim()
 
-  // In development / local environments, dynamically read .env.local on disk
-  // so any changes take effect immediately without requiring a dev server restart!
-  if (typeof window === 'undefined') {
+  // In Node.js server environments, dynamically read .env.local or .env if process.env wasn't populated yet
+  if (!envEmail && typeof window === 'undefined') {
     try {
-      // Use eval or dynamic require so bundlers don't break in non-node runtimes
       const fs = eval('require("fs")')
       const path = eval('require("path")')
-      const envPath = path.join(process.cwd(), '.env.local')
-      if (fs.existsSync(envPath)) {
-        const content = fs.readFileSync(envPath, 'utf8')
-        const match = content.match(/^(?:NEXT_PUBLIC_)?ADMIN_EMAILS?\s*=\s*(.*)$/m)
-        if (match) {
-          const fileVal = match[1].trim()
-          if (fileVal) envEmail = fileVal
+      for (const envFile of ['.env.local', '.env']) {
+        const envPath = path.join(process.cwd(), envFile)
+        if (fs.existsSync(envPath)) {
+          const content = fs.readFileSync(envPath, 'utf8')
+          const match = content.match(/^(?:NEXT_PUBLIC_)?ADMIN_EMAILS?\s*=\s*(.*)$/m)
+          if (match && match[1]) {
+            const fileVal = match[1].trim()
+            if (fileVal) {
+              envEmail = fileVal
+              break
+            }
+          }
         }
       }
     } catch {
@@ -40,10 +45,13 @@ export function getAdminEmails(): string[] {
     }
   }
 
-  return envEmail
+  const list = envEmail
     .split(',')
     .map((e) => e.replace(/^["']|["']$/g, '').trim().toLowerCase())
     .filter(Boolean)
+
+  if (list.length > 0) return list
+  return DEFAULT_ADMIN_EMAILS
 }
 
 export function isAdminEmail(email?: string | null): boolean {
@@ -75,8 +83,8 @@ export async function verifyAdminSession(supabase: SupabaseClient): Promise<Admi
   if (error || !user) {
     return {
       authorized: false,
-      status: 401,
-      error: 'Unauthorized: Please sign in to access the Admin Console.',
+      status: 404,
+      error: 'Not Found',
       user: null,
     }
   }
@@ -84,8 +92,8 @@ export async function verifyAdminSession(supabase: SupabaseClient): Promise<Admi
   if (!user.email || !isAdminEmail(user.email)) {
     return {
       authorized: false,
-      status: 403,
-      error: `Access Denied: ${user.email} is not authorized as an admin. Set ADMIN_EMAIL in your environment variables.`,
+      status: 404,
+      error: 'Not Found',
       user: { id: user.id, email: user.email || '' },
     }
   }

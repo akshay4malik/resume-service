@@ -12,16 +12,19 @@ export async function GET(request: NextRequest) {
     } = await supabase.auth.getUser()
 
     if (!user || !user.email) {
-      return NextResponse.json({ isAdmin: false, email: null })
+      return NextResponse.json({ isAdmin: false }, { status: 404 })
     }
 
     const isAdmin = isAdminEmail(user.email)
+    if (!isAdmin) {
+      return NextResponse.json({ isAdmin: false }, { status: 404 })
+    }
 
     return NextResponse.json({
-      isAdmin,
+      isAdmin: true,
       email: user.email,
     })
-  } catch (error: any) {
-    return NextResponse.json({ isAdmin: false, error: error.message }, { status: 500 })
+  } catch {
+    return NextResponse.json({ isAdmin: false }, { status: 404 })
   }
 }

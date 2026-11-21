@@ -39,8 +39,7 @@ function isProtectedRoute(pathname: string): boolean {
   return (
     pathname.startsWith('/dashboard') ||
     pathname.startsWith('/resume') ||
-    pathname.startsWith('/api') ||
-    pathname.startsWith('/admin')
+    pathname.startsWith('/api')
   )
 }
 
@@ -55,7 +54,57 @@ export async function middleware(request: NextRequest) {
     return supabaseResponse
   }
 
-  // 3. Only enforce auth on protected routes
+  // 3. Admin page protection (/admin, /admin/*):
+  // Non-admins or unauthenticated visitors MUST see the homepage and nothing else.
+  // Immediate 307 redirect to '/' with no query parameters, no login redirection,
+  // and no information disclosure.
+  if (pathname === '/admin' || pathname.startsWith('/admin/')) {
+    const supabase = createServerClient(
+      process.env.NEXT_PUBLIC_SUPABASE_URL!,
+      process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!,
+      {
+        cookies: {
+          getAll() {
+            return request.cookies.getAll()
+          },
+          setAll() {},
+        },
+      },
+    )
+    const {
+      data: { user },
+    } = await supabase.auth.getUser()
+
+    if (!user || !user.email || !isAdminEmail(user.email)) {
+      return NextResponse.redirect(new URL('/', request.url))
+    }
+  }
+
+  // 4. Admin API route protection (/api/admin/*):
+  // Conceal admin API routes entirely by returning 404 Not Found to unauthorized callers.
+  if (pathname.startsWith('/api/admin')) {
+    const supabase = createServerClient(
+      process.env.NEXT_PUBLIC_SUPABASE_URL!,
+      process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!,
+      {
+        cookies: {
+          getAll() {
+            return request.cookies.getAll()
+          },
+          setAll() {},
+        },
+      },
+    )
+    const {
+      data: { user },
+    } = await supabase.auth.getUser()
+
+    if (!user || !user.email || !isAdminEmail(user.email)) {
+      return NextResponse.json({ error: 'Not Found' }, { status: 404 })
+    }
+  }
+
+  // 5. Only enforce standard auth on protected routes (/dashboard, /resume, /api/*)
   if (isProtectedRoute(pathname)) {
     // Read the (possibly refreshed) user from the session cookie
     // We need a fresh client scoped to the *incoming* request cookies
@@ -86,20 +135,6 @@ export async function middleware(request: NextRequest) {
       const loginUrl = new URL('/login', request.url)
       loginUrl.searchParams.set('redirectTo', pathname)
       return NextResponse.redirect(loginUrl)
-    }
-
-    // 4. Admin route protection:
-    // Ensure user is signed in. The page (/admin) and APIs (/api/admin/*) enforce
-    // strict admin authorization with dynamic .env configuration support.
-    if (pathname.startsWith('/admin') || pathname.startsWith('/api/admin')) {
-      if (!user) {
-        if (pathname.startsWith('/api')) {
-          return NextResponse.json({ error: 'Unauthorized' }, { status: 401 })
-        }
-        const loginUrl = new URL('/login', request.url)
-        loginUrl.searchParams.set('redirectTo', pathname)
-        return NextResponse.redirect(loginUrl)
-      }
     }
   }
 
