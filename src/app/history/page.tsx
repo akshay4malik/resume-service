@@ -17,6 +17,7 @@ import {
   Loader2,
   Download,
   ExternalLink,
+  ShieldCheck,
 } from 'lucide-react';
 
 export default function UserHistoryPage() {
@@ -268,35 +269,58 @@ export default function UserHistoryPage() {
               </div>
             ) : (
               <div className="divide-y divide-slate-100">
-                {history.map((item) => (
-                  <div key={item.id} className="p-4 sm:p-5 flex items-center justify-between gap-4">
-                    <div className="flex items-center gap-3">
-                      <div className="w-9 h-9 rounded-xl bg-slate-100 text-slate-700 flex items-center justify-center shrink-0">
-                        {item.service_type === 'RESUME_BUILD' ? (
-                          <FileText className="w-4 h-4 text-sky-600" />
-                        ) : item.service_type === 'RESUME_RANKING' ? (
-                          <Target className="w-4 h-4 text-indigo-600" />
-                        ) : (
-                          <Mail className="w-4 h-4 text-slate-600" />
-                        )}
-                      </div>
-                      <div>
-                        <div className="font-bold text-xs text-slate-900">{item.title}</div>
-                        <div className="text-[11px] text-slate-400 flex items-center gap-2 mt-0.5">
-                          <span>{new Date(item.created_at).toLocaleDateString()}</span>
-                          <span>•</span>
-                          <span className="capitalize">{item.service_type.replace('_', ' ').toLowerCase()}</span>
+                {history.map((item) => {
+                  const isAdminGrant = item.service_type === 'CREDIT_GRANT' || item.title?.includes('Admin');
+                  return (
+                    <div key={item.id} className="p-4 sm:p-5 flex items-center justify-between gap-4">
+                      <div className="flex items-center gap-3">
+                        <div className={`w-9 h-9 rounded-xl flex items-center justify-center shrink-0 ${
+                          isAdminGrant
+                            ? 'bg-emerald-50 text-emerald-600 border border-emerald-100'
+                            : 'bg-slate-100 text-slate-700'
+                        }`}>
+                          {isAdminGrant ? (
+                            <ShieldCheck className="w-4 h-4 text-emerald-600" />
+                          ) : item.service_type === 'RESUME_BUILD' ? (
+                            <FileText className="w-4 h-4 text-sky-600" />
+                          ) : item.service_type === 'RESUME_RANKING' ? (
+                            <Target className="w-4 h-4 text-indigo-600" />
+                          ) : (
+                            <Mail className="w-4 h-4 text-slate-600" />
+                          )}
+                        </div>
+                        <div>
+                          <div className="font-bold text-xs text-slate-900">{item.title}</div>
+                          <div className="text-[11px] text-slate-400 flex items-center gap-2 mt-0.5">
+                            <span>{new Date(item.created_at).toLocaleDateString()}</span>
+                            <span>•</span>
+                            <span className="capitalize">
+                              {isAdminGrant ? 'Admin Credit Grant' : item.service_type.replace('_', ' ').toLowerCase()}
+                            </span>
+                            {item.details?.note && item.details.note !== 'Credits by Admin' && (
+                              <>
+                                <span>•</span>
+                                <span className="text-slate-500 italic">{item.details.note}</span>
+                              </>
+                            )}
+                          </div>
                         </div>
                       </div>
-                    </div>
 
-                    <div className="text-right shrink-0">
-                      <span className="inline-block text-xs font-semibold px-2.5 py-0.5 rounded-full bg-slate-100 text-slate-700">
-                        -{item.credits_used} Credits
-                      </span>
+                      <div className="text-right shrink-0">
+                        {isAdminGrant ? (
+                          <span className="inline-block text-xs font-bold px-2.5 py-0.5 rounded-full bg-emerald-50 text-emerald-700 border border-emerald-200">
+                            +{Math.abs(item.credits_used || item.details?.amount || 0)} Credits
+                          </span>
+                        ) : (
+                          <span className="inline-block text-xs font-semibold px-2.5 py-0.5 rounded-full bg-slate-100 text-slate-700">
+                            -{item.credits_used} Credits
+                          </span>
+                        )}
+                      </div>
                     </div>
-                  </div>
-                ))}
+                  );
+                })}
               </div>
             )}
           </div>

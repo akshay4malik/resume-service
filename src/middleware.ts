@@ -12,6 +12,7 @@
 import { createServerClient } from '@supabase/ssr'
 import { type NextRequest, NextResponse } from 'next/server'
 import { updateSession } from '@/lib/supabase/middleware'
+import { isAdminEmail } from '@/lib/admin'
 
 // Routes that do NOT require authentication
 const PUBLIC_ROUTES = [
@@ -38,7 +39,8 @@ function isProtectedRoute(pathname: string): boolean {
   return (
     pathname.startsWith('/dashboard') ||
     pathname.startsWith('/resume') ||
-    pathname.startsWith('/api')
+    pathname.startsWith('/api') ||
+    pathname.startsWith('/admin')
   )
 }
 
@@ -84,6 +86,20 @@ export async function middleware(request: NextRequest) {
       const loginUrl = new URL('/login', request.url)
       loginUrl.searchParams.set('redirectTo', pathname)
       return NextResponse.redirect(loginUrl)
+    }
+
+    // 4. Admin route protection:
+    // Ensure user is signed in. The page (/admin) and APIs (/api/admin/*) enforce
+    // strict admin authorization with dynamic .env configuration support.
+    if (pathname.startsWith('/admin') || pathname.startsWith('/api/admin')) {
+      if (!user) {
+        if (pathname.startsWith('/api')) {
+          return NextResponse.json({ error: 'Unauthorized' }, { status: 401 })
+        }
+        const loginUrl = new URL('/login', request.url)
+        loginUrl.searchParams.set('redirectTo', pathname)
+        return NextResponse.redirect(loginUrl)
+      }
     }
   }
 

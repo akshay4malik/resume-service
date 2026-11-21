@@ -1,10 +1,10 @@
 'use client';
 
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import { useAuth } from './AuthProvider';
 import { PricingModal } from '../payments/PricingModal';
 import { ChangePasswordModal } from './ChangePasswordModal';
-import { LogOut, Coins, History, KeyRound } from 'lucide-react';
+import { LogOut, Coins, History, KeyRound, ShieldCheck } from 'lucide-react';
 import Link from 'next/link';
 
 export const UserMenu: React.FC = () => {
@@ -12,6 +12,22 @@ export const UserMenu: React.FC = () => {
   const [showPricing, setShowPricing] = useState(false);
   const [showChangePassword, setShowChangePassword] = useState(false);
   const [menuOpen, setMenuOpen] = useState(false);
+  const [isAdmin, setIsAdmin] = useState(false);
+
+  useEffect(() => {
+    if (!user) {
+      setIsAdmin(false);
+      return;
+    }
+    fetch('/api/admin/check')
+      .then((res) => (res.ok ? res.json() : { isAdmin: false }))
+      .then((data) => {
+        if (data.isAdmin) {
+          setIsAdmin(true);
+        }
+      })
+      .catch(() => {});
+  }, [user]);
 
   if (!user) {
     return (
@@ -44,7 +60,19 @@ export const UserMenu: React.FC = () => {
 
   return (
     <>
-      <div className="flex items-center gap-3">
+      <div className="flex items-center gap-2.5">
+        {/* Admin Console Pill (Prominently displayed in navbar when admin is signed in) */}
+        {isAdmin && (
+          <Link
+            href="/admin"
+            className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-indigo-50 border border-indigo-200 hover:bg-indigo-100 hover:border-indigo-300 text-indigo-700 text-xs font-bold transition shadow-2xs group cursor-pointer"
+            title="Open Kestral Admin Console"
+          >
+            <ShieldCheck className="w-3.5 h-3.5 text-indigo-600 group-hover:scale-110 transition-transform" />
+            <span>Admin Console</span>
+          </Link>
+        )}
+
         {/* Credits Badge */}
         <button
           onClick={() => setShowPricing(true)}
@@ -90,6 +118,16 @@ export const UserMenu: React.FC = () => {
               </div>
 
               <div className="py-1">
+                {isAdmin && (
+                  <Link
+                    href="/admin"
+                    onClick={() => setMenuOpen(false)}
+                    className="flex items-center gap-2.5 px-4 py-2 text-indigo-700 bg-indigo-50/70 hover:bg-indigo-100/70 font-semibold transition"
+                  >
+                    <ShieldCheck className="w-3.5 h-3.5 text-indigo-600" />
+                    <span>Admin Console</span>
+                  </Link>
+                )}
                 <Link
                   href="/history"
                   onClick={() => setMenuOpen(false)}

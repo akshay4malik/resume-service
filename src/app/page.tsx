@@ -16,7 +16,7 @@ import {
   TrendingUp,
   Zap,
 } from 'lucide-react';
-import { TEMPLATES } from '@/components/pdf/DynamicResumeTemplate';
+import { TEMPLATES } from '@/lib/templates';
 import { UserMenu } from '@/components/auth/UserMenu';
 import { useGeoPricing } from '@/lib/useGeoPricing';
 
@@ -95,7 +95,7 @@ export default function ReziInspiredHomePage() {
 
         {/* Subhead */}
         <p className="mt-6 text-lg sm:text-xl text-ink-muted max-w-2xl mx-auto font-normal leading-relaxed">
-          Create ATS-tailored, interview-winning resumes in seconds with AI. Choose from 8 recruiter-approved minimalist templates.
+          Create ATS-tailored, interview-winning resumes in seconds with AI. Choose from multiple top class resume formats.
         </p>
 
         {/* Main Hero CTAs */}
@@ -111,7 +111,7 @@ export default function ReziInspiredHomePage() {
             href="#templates"
             className="w-full sm:w-auto px-6 py-3.5 rounded-xl bg-canvas-card hover:bg-canvas-subtle text-ink font-semibold text-sm border border-sand-border transition-all flex items-center justify-center gap-2 shadow-xs"
           >
-            Explore 8 ATS Templates
+            Explore Top Class Resume Formats
           </a>
         </div>
 
@@ -161,7 +161,7 @@ export default function ReziInspiredHomePage() {
                 href="/builder"
                 className="text-xs text-sky-600 hover:text-sky-700 font-semibold px-2"
               >
-                +4 More in Studio →
+                More Formats in Studio →
               </Link>
             </div>
           </div>
@@ -281,9 +281,9 @@ export default function ReziInspiredHomePage() {
                 <div className="w-10 h-10 rounded-xl bg-sky-50 text-sky-600 flex items-center justify-center mb-5">
                   <ShieldCheck className="w-5 h-5" />
                 </div>
-                <h3 className="text-lg font-bold text-ink-dark mb-2">8 Curated Layouts</h3>
+                <h3 className="text-lg font-bold text-ink-dark mb-2">Top Class Resume Formats</h3>
                 <p className="text-xs text-ink-muted leading-relaxed">
-                  All templates have been vetted by recruiters to ensure maximum readability, typography hierarchy, and zero parsing errors in Taleo, Greenhouse, and Lever.
+                  All formats have been vetted by recruiters to ensure maximum readability, typography hierarchy, and zero parsing errors in Taleo, Greenhouse, and Lever.
                 </p>
               </div>
               <div className="mt-6 pt-4 border-t border-sand-border text-xs font-semibold text-sky-700">
@@ -294,14 +294,14 @@ export default function ReziInspiredHomePage() {
         </div>
       </section>
 
-      {/* ── 5. All 8 Templates Gallery ─────────────────────────────────────── */}
+      {/* ── 5. Resume Formats Gallery ─────────────────────────────────────── */}
       <section id="templates" className="py-20 px-6 max-w-7xl mx-auto">
         <div className="text-center max-w-2xl mx-auto mb-12">
           <span className="text-xs font-bold tracking-widest uppercase text-sky-600">
             Design Standards
           </span>
           <h2 className="text-3xl font-extrabold text-ink-dark tracking-tight mt-1">
-            Choose from 8 Proven ATS Formats
+            Choose from Multiple Top Class Resume Formats
           </h2>
           <p className="mt-2 text-ink-muted text-sm">
             Carefully crafted typography, line heights, and margins inspired by top career coaches.
@@ -377,7 +377,7 @@ export default function ReziInspiredHomePage() {
               </div>
               <div className="flex items-center gap-2.5">
                 <CheckCircle2 className="w-4 h-4 text-emerald-600 shrink-0" />
-                <span>Access to all 8 recruiter-approved ATS templates</span>
+                <span>Access to multiple top class recruiter-approved resume formats</span>
               </div>
               <div className="flex items-center gap-2.5">
                 <CheckCircle2 className="w-4 h-4 text-emerald-600 shrink-0" />

@@ -1,42 +1,126 @@
 import React from 'react';
-import { Document, Page, Text, View, StyleSheet } from '@react-pdf/renderer';
+import { Document, Page, Text, View, StyleSheet, Link } from '@react-pdf/renderer';
 import { ResumeData } from '@/lib/schemas/resume';
 
-// Template 12 (Modern Minimal - Clean, sleek teal accents, subtle dividers)
+function toHttpUrl(rawUrl?: string | null): string | null {
+  if (!rawUrl) return null;
+  const trimmed = rawUrl.trim();
+  if (!trimmed) return null;
+  if (/^linkedin(\s*profile)?$/i.test(trimmed)) {
+    return 'https://www.linkedin.com/';
+  }
+  if (/^github(\s*profile)?$/i.test(trimmed)) {
+    return 'https://github.com/';
+  }
+  return trimmed.startsWith('http://') || trimmed.startsWith('https://')
+    ? trimmed
+    : `https://${trimmed}`;
+}
+
+function formatDisplayLink(rawUrl: string, type: 'linkedin' | 'github' | 'portfolio' = 'portfolio'): string {
+  if (type === 'linkedin' || /linkedin/i.test(rawUrl)) {
+    return 'LinkedIn';
+  }
+  if (type === 'github' || /github/i.test(rawUrl)) {
+    return 'GitHub';
+  }
+  const clean = rawUrl.replace(/^https?:\/\//i, '').replace(/\/$/, '');
+  return clean.length > 24 ? 'Portfolio' : clean;
+}
+
+function isValidProfessionalTitle(title?: string | null): boolean {
+  if (!title) return false;
+  const t = title.trim();
+  if (!t) return false;
+  if (/student|undergrad|fresher|pursuing|candidate|b\.?tech|bachelor|master|degree|phd/i.test(t)) {
+    return false;
+  }
+  return true;
+}
+
+// Template 12: Modern Minimal (Clean, sleek teal accents #0f766e, subtle dividers)
 const styles12 = StyleSheet.create({
-  page: { paddingHorizontal: 38, paddingTop: 32, paddingBottom: 32, fontSize: 9, fontFamily: 'Helvetica', color: '#1e293b', lineHeight: 1.34 },
-  header: { textAlign: 'center', marginBottom: 10, borderBottomWidth: 1, borderBottomColor: '#e2e8f0', paddingBottom: 8 },
-  name: { fontSize: 22, fontFamily: 'Helvetica-Bold', color: '#0f172a', marginBottom: 6, lineHeight: 1.2 },
-  title: { fontSize: 10.5, fontFamily: 'Helvetica-Bold', color: '#0f766e', marginBottom: 6, lineHeight: 1.2 },
-  contact: { fontSize: 8.5, color: '#64748b', lineHeight: 1.2 },
-  section: { marginTop: 8, marginBottom: 2 },
-  sectionTitle: { fontSize: 9.5, fontFamily: 'Helvetica-Bold', color: '#0f766e', textTransform: 'uppercase', marginBottom: 4 },
-  row: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'baseline', marginBottom: 1.5 },
-  jobTitle: { fontFamily: 'Helvetica-Bold', fontSize: 9, color: '#0f172a' },
-  company: { fontFamily: 'Helvetica-Bold', color: '#0f766e', fontSize: 9 },
-  date: { fontSize: 8, color: '#64748b' },
-  bullet: { flexDirection: 'row', marginTop: 1.5, paddingLeft: 6, marginBottom: 1.5 },
-  bulletDot: { width: 7, fontSize: 8, color: '#0f766e' },
-  bulletText: { flex: 1, fontSize: 8.5, color: '#334155', lineHeight: 1.3 },
-  text: { fontSize: 8.5, color: '#334155', lineHeight: 1.34 },
-  skillRow: { flexDirection: 'row', marginBottom: 2, fontSize: 8.5, lineHeight: 1.25 },
-  skillCategory: { fontFamily: 'Helvetica-Bold', color: '#0f172a', width: 140 },
-  skillItems: { flex: 1, color: '#334155' },
+  page: { paddingHorizontal: 34, paddingTop: 22, paddingBottom: 20, fontSize: 8.5, fontFamily: 'Helvetica', color: '#1e293b', lineHeight: 1.25 },
+  header: { textAlign: 'center', marginBottom: 4, borderBottomWidth: 1, borderBottomColor: '#e2e8f0', paddingBottom: 4 },
+  name: { fontSize: 18, fontFamily: 'Helvetica-Bold', color: '#0f172a', marginBottom: 2.5, lineHeight: 1.15 },
+  title: { fontSize: 9, fontFamily: 'Helvetica-Bold', color: '#0f766e', marginBottom: 2.5, lineHeight: 1.15 },
+  contactRow: { flexDirection: 'row', justifyContent: 'center', alignItems: 'center', flexWrap: 'wrap', fontSize: 8, color: '#64748b', lineHeight: 1.2 },
+  contactItem: { marginHorizontal: 3 },
+  contactLink: { color: '#0f766e', textDecoration: 'none' },
+  section: { marginTop: 4, marginBottom: 1 },
+  sectionTitle: { fontSize: 8.5, fontFamily: 'Helvetica-Bold', color: '#0f766e', textTransform: 'uppercase', marginBottom: 2.5 },
+  itemBlock: { marginBottom: 3 },
+  row: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'baseline', marginBottom: 0.5 },
+  jobTitle: { fontFamily: 'Helvetica-Bold', fontSize: 8.5, color: '#0f172a' },
+  company: { fontFamily: 'Helvetica-Bold', color: '#0f766e', fontSize: 8 },
+  location: { fontFamily: 'Helvetica-Oblique', fontSize: 7.5, color: '#64748b' },
+  date: { fontSize: 7.5, color: '#64748b', fontFamily: 'Helvetica' },
+  bullet: { flexDirection: 'row', marginTop: 1, paddingLeft: 5, marginBottom: 1 },
+  bulletDot: { width: 6, fontSize: 7.5, color: '#0f766e' },
+  bulletText: { flex: 1, fontSize: 8, color: '#334155', lineHeight: 1.25 },
+  bulletPrefix: { fontFamily: 'Helvetica-Bold', color: '#0f172a' },
+  text: { fontSize: 8, color: '#334155', lineHeight: 1.25 },
+  skillRow: { flexDirection: 'row', flexWrap: 'wrap', marginBottom: 1.5, fontSize: 8, lineHeight: 1.2 },
+  skillCategory: { fontFamily: 'Helvetica-Bold', color: '#0f172a', marginRight: 4 },
+  projectLink: { fontSize: 7.5, color: '#0f766e', textDecoration: 'none', fontFamily: 'Helvetica', marginLeft: 3 },
 });
 
 export const Template12: React.FC<{ data: ResumeData }> = ({ data }) => {
   const p = data.personal_info;
-  const contact = [p?.email, p?.phone, [p?.city, p?.state].filter(Boolean).join(', '), p?.linkedin, p?.github].filter(Boolean).join('   •   ');
+  const fullName = `${p?.first_name || ''} ${p?.last_name || ''}`.trim() || 'Your Name';
+  const locationStr = [p?.city, p?.state || p?.country].filter(Boolean).join(', ');
+
+  const linkedinUrl = toHttpUrl(p?.linkedin);
+  const githubUrl = toHttpUrl(p?.github);
+  const websiteUrl = toHttpUrl(p?.website);
+
+  const certifications = (data as any).certifications || [];
+  const awards = (data as any).awards || [];
+
+  const renderBullet = (bulletText: string) => {
+    const colonIdx = bulletText.indexOf(': ');
+    if (colonIdx > 0 && colonIdx < 35) {
+      const prefix = bulletText.slice(0, colonIdx);
+      const rest = bulletText.slice(colonIdx + 2);
+      return (
+        <Text style={styles12.bulletText}>
+          <Text style={styles12.bulletPrefix}>{prefix}: </Text>
+          {rest}
+        </Text>
+      );
+    }
+    return <Text style={styles12.bulletText}>{bulletText}</Text>;
+  };
+
   return (
-    <Document>
+    <Document title={`${fullName} - Resume`} author={fullName}>
       <Page size="A4" style={styles12.page}>
         <View style={styles12.header}>
-          <Text style={styles12.name}>{p?.first_name} {p?.last_name}</Text>
-          {p?.professional_title && <Text style={styles12.title}>{p.professional_title}</Text>}
-          {contact && <Text style={styles12.contact}>{contact}</Text>}
+          <Text style={styles12.name}>{fullName}</Text>
+          {isValidProfessionalTitle(p?.professional_title) && <Text style={styles12.title}>{p.professional_title}</Text>}
+          <View style={styles12.contactRow}>
+            {p?.email && <Text style={styles12.contactItem}>{p.email}</Text>}
+            {p?.phone && <Text style={styles12.contactItem}>•   {p.phone}</Text>}
+            {locationStr && <Text style={styles12.contactItem}>•   {locationStr}</Text>}
+            {linkedinUrl && (
+              <Text style={styles12.contactItem}>
+                •   <Link src={linkedinUrl} style={styles12.contactLink}>{formatDisplayLink(p.linkedin!)}</Link>
+              </Text>
+            )}
+            {githubUrl && (
+              <Text style={styles12.contactItem}>
+                •   <Link src={githubUrl} style={styles12.contactLink}>{formatDisplayLink(p.github!)}</Link>
+              </Text>
+            )}
+            {websiteUrl && (
+              <Text style={styles12.contactItem}>
+                •   <Link src={websiteUrl} style={styles12.contactLink}>{formatDisplayLink(p.website!)}</Link>
+              </Text>
+            )}
+          </View>
         </View>
 
-        {(p?.summary || (data as any).summary) && (
+        {(p?.summary || (data as any).summary) && (data.experience?.length || (data.projects?.length ?? 0) < 3) && (
           <View style={styles12.section}>
             <Text style={styles12.sectionTitle}>Profile Summary</Text>
             <Text style={styles12.text}>{p?.summary || (data as any).summary}</Text>
@@ -47,18 +131,25 @@ export const Template12: React.FC<{ data: ResumeData }> = ({ data }) => {
           <View style={styles12.section}>
             <Text style={styles12.sectionTitle}>Work Experience</Text>
             {data.experience.map((exp, i) => (
-              <View key={i} style={{ marginBottom: 5 }}>
+              <View key={i} style={styles12.itemBlock} wrap={false}>
                 <View style={styles12.row}>
-                  <Text style={styles12.jobTitle}>{exp.job_title} <Text style={styles12.company}>| {exp.company}</Text></Text>
+                  <Text style={styles12.jobTitle}>{exp.job_title}</Text>
                   <Text style={styles12.date}>{exp.start_date} – {exp.end_date || (exp.current ? 'Present' : '')}</Text>
                 </View>
-                {exp.description ? <Text style={styles12.text}>{exp.description}</Text> : null}
-                {exp.achievements?.map((ach, j) => (
-                  <View key={j} style={styles12.bullet}>
-                    <Text style={styles12.bulletDot}>○</Text>
-                    <Text style={styles12.bulletText}>{ach}</Text>
-                  </View>
-                ))}
+                <View style={styles12.row}>
+                  <Text style={styles12.company}>{exp.company}</Text>
+                  {exp.location ? <Text style={styles12.location}>{exp.location}</Text> : null}
+                </View>
+                {exp.achievements && exp.achievements.length > 0 ? (
+                  exp.achievements.map((ach, j) => (
+                    <View key={j} style={styles12.bullet}>
+                      <Text style={styles12.bulletDot}>•</Text>
+                      {renderBullet(ach)}
+                    </View>
+                  ))
+                ) : exp.description ? (
+                  <Text style={styles12.text}>{exp.description}</Text>
+                ) : null}
               </View>
             ))}
           </View>
@@ -68,14 +159,23 @@ export const Template12: React.FC<{ data: ResumeData }> = ({ data }) => {
           <View style={styles12.section}>
             <Text style={styles12.sectionTitle}>Education</Text>
             {data.education.map((edu, i) => (
-              <View key={i} style={{ marginBottom: 4 }}>
+              <View key={i} style={styles12.itemBlock} wrap={false}>
                 <View style={styles12.row}>
-                  <Text style={styles12.jobTitle}>{edu.degree} <Text style={styles12.company}>| {edu.institution}</Text></Text>
+                  <Text style={styles12.jobTitle}>{edu.degree}</Text>
                   <Text style={styles12.date}>{edu.start_date} – {edu.end_date}</Text>
                 </View>
-                <Text style={styles12.text}>
-                  {[edu.location, edu.gpa ? `GPA: ${edu.gpa}` : null, edu.relevant_coursework?.join(', ')].filter(Boolean).join(' • ')}
-                </Text>
+                <View style={styles12.row}>
+                  <Text style={styles12.company}>{edu.institution}</Text>
+                  {edu.location ? <Text style={styles12.location}>{edu.location}</Text> : null}
+                </View>
+                {(edu.gpa || (edu.relevant_coursework && edu.relevant_coursework.length > 0)) && (
+                  <Text style={styles12.text}>
+                    {[
+                      edu.gpa ? `GPA/Score: ${edu.gpa}` : null,
+                      edu.relevant_coursework?.length ? `Coursework: ${edu.relevant_coursework.join(', ')}` : null,
+                    ].filter(Boolean).join(' • ')}
+                  </Text>
+                )}
               </View>
             ))}
           </View>
@@ -86,8 +186,8 @@ export const Template12: React.FC<{ data: ResumeData }> = ({ data }) => {
             <Text style={styles12.sectionTitle}>Technical Skills</Text>
             {data.skills.map((s, i) => (
               <View key={i} style={styles12.skillRow}>
-                <Text style={styles12.skillCategory}>{s.category}:</Text>
-                <Text style={styles12.skillItems}>{Array.isArray(s.items) ? s.items.join(', ') : s.items}</Text>
+                <Text style={styles12.skillCategory}>{s.category}: </Text>
+                <Text style={{ flex: 1, color: '#334155' }}>{Array.isArray(s.items) ? s.items.join(', ') : s.items}</Text>
               </View>
             ))}
           </View>
@@ -97,11 +197,64 @@ export const Template12: React.FC<{ data: ResumeData }> = ({ data }) => {
           <View style={styles12.section}>
             <Text style={styles12.sectionTitle}>Key Projects</Text>
             {data.projects.map((proj, i) => (
-              <View key={i} style={{ marginBottom: 3 }}>
+              <View key={i} style={styles12.itemBlock} wrap={false}>
                 <View style={styles12.row}>
-                  <Text style={styles12.jobTitle}>{proj.name}</Text>
+                  <Text style={styles12.jobTitle}>
+                    {proj.name}
+                    {toHttpUrl(proj.github_link) && (
+                      <Link src={toHttpUrl(proj.github_link)!} style={styles12.projectLink}>[Code]</Link>
+                    )}
+                    {toHttpUrl(proj.demo_link) && (
+                      <Link src={toHttpUrl(proj.demo_link)!} style={styles12.projectLink}>[Live Demo]</Link>
+                    )}
+                  </Text>
+                  {(proj.start_date || proj.end_date) && (
+                    <Text style={styles12.date}>{proj.start_date || ''} {proj.end_date ? `– ${proj.end_date}` : ''}</Text>
+                  )}
                 </View>
-                <Text style={styles12.text}>{proj.description}</Text>
+                {proj.highlights && proj.highlights.length > 0 ? (
+                  proj.highlights.map((h, j) => (
+                    <View key={j} style={styles12.bullet}>
+                      <Text style={styles12.bulletDot}>•</Text>
+                      {renderBullet(h)}
+                    </View>
+                  ))
+                ) : proj.description ? (
+                  <Text style={styles12.text}>{proj.description}</Text>
+                ) : null}
+              </View>
+            ))}
+          </View>
+        )}
+
+        {/* Certifications */}
+        {certifications.length > 0 && (
+          <View style={styles12.section}>
+            <Text style={styles12.sectionTitle}>Certifications & Credentials</Text>
+            {certifications.map((cert: any, i: number) => (
+              <View key={i} style={styles12.skillRow} wrap={false}>
+                <Text style={styles12.skillCategory}>{cert.name}</Text>
+                <Text style={{ flex: 1, color: '#334155' }}>
+                  — {cert.issuer || ''} {cert.issue_date ? `(${cert.issue_date})` : ''}
+                  {cert.verification_url && (
+                    <Link src={toHttpUrl(cert.verification_url)!} style={styles12.projectLink}>[Verify]</Link>
+                  )}
+                </Text>
+              </View>
+            ))}
+          </View>
+        )}
+
+        {/* Awards */}
+        {awards.length > 0 && (
+          <View style={styles12.section} wrap={false}>
+            <Text style={styles12.sectionTitle}>Honors & Awards</Text>
+            {awards.map((aw: any, i: number) => (
+              <View key={i} style={styles12.skillRow}>
+                <Text style={styles12.skillCategory}>{aw.title}: </Text>
+                <Text style={{ flex: 1, color: '#334155' }}>
+                  {aw.organization} {aw.year ? `(${aw.year})` : ''}
+                </Text>
               </View>
             ))}
           </View>

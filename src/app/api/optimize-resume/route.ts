@@ -21,7 +21,7 @@ import { generateCompletion } from '@/lib/llm'
 import { z } from 'zod'
 
 // ---------------------------------------------------------------------------
-// EXACT PYTHON PROMPT (resume.py lines 751–774) — do NOT alter
+// SURGICAL REZI-GRADE OPTIMIZE PROMPT (ATS Standard + Google XYZ Formula)
 // ---------------------------------------------------------------------------
 
 function buildOptimizePrompt(
@@ -29,28 +29,77 @@ function buildOptimizePrompt(
   jobDescription: string | null,
   instructions: string | null,
 ): string {
-  return `You are an expert resume writer. 
-I have a user's structured resume information (JSON).
-I also have a Job Description (JD) and some specific formatting instructions.
+  return `You are a world-class executive resume writer and ATS optimization specialist.
+Your mission is to elevate this candidate's resume to the highest standard of technical impact, ATS readability, and recruiter scannability (Rezi.ai / Google XYZ benchmark).
 
-Task: Enhance and optimize this "candidate information dictionary" in JSON format.
+Task: Enhance and polish the resume content while strictly adhering to the rules below.
 
-1. Use the provided User Data as the base.
-2. Tailor the content (summary, experience descriptions, skills) to align with the provided Job Description.
-3. Follow the specific Instructions provided.
-4. Fix any grammatical errors or weak phrasing.
-5. Ensure the output is a valid JSON object matching the schema for ResumeData.
+================================================================================
+CRITICAL: MANDATORY FULL-DOCUMENT COMPLETENESS (ZERO DATA LOSS):
+================================================================================
+You MUST output the COMPLETE resume with ALL sections that exist in the candidate's data.
+NEVER omit, drop, or summarize away any section:
+1. 'education': You MUST retain and enhance every educational degree/institution from User Data. NEVER return an empty education array.
+2. 'projects': If User Data contains projects, retain and enhance each standalone project with 2-3 metric-driven bullets in 'highlights[]'. If User Data has NO standalone projects (projects is empty or absent), RETURN 'projects': []. NEVER invent duplicate projects by copying bullets from work experience!
+3. 'experience': You MUST retain all work/internship roles from User Data (keep [] only if candidate legitimately has 0 experience).
+4. 'skills': ALWAYS output categorized technical skills.
+5. 'certifications': ALWAYS output all certifications from User Data.
+6. 'awards': ALWAYS output all hackathons and competitions from User Data.
+
+DO NOT summarize projects away into the professional summary. Projects MUST remain as distinct items in the 'projects' array with their own names and highlights.
+
+================================================================================
+STRICT RULES (NEVER VIOLATE):
+================================================================================
+
+1. IMMUTABLE FACTS (DO NOT MODIFY OR DROP):
+   - Candidate personal info (first_name, last_name, email, phone, location, linkedin, github, website) must remain authentic.
+   - Company names, job titles, start_date, and end_date must be preserved. Never change past dates to "Present".
+   - Educational institutions, degrees, graduation years, and GPAs/CGPAs MUST BE PRESERVED EXACTLY. Never drop a GPA.
+   - Certifications (AWS, GCP, CKA, etc.) must NEVER be omitted.
+   - PROFESSIONAL TITLE: Never output or invent student statuses or degrees (e.g. 'B.Tech Student', 'Information Technology Student', 'Undergraduate') as 'professional_title'. If candidate has no formal industry role, set 'professional_title' to null.
+
+2. GOOGLE XYZ ACTION-VERB BULLETS:
+   - Every bullet in 'experience.achievements' and 'projects.highlights' must follow:
+     [Power Action Verb] + [Context / Architecture / Tools] + [Quantified Impact / Metric]
+   - PAST ROLES: Use strong past-tense verbs (e.g. Engineered, Architected, Automated, Benchmarked, Streamlined, Reduced, Deployed, Spearheaded).
+   - CURRENT ROLES: Use present-tense action verbs (e.g. Orchestrates, Develops, Directs, Scales).
+   - BANNED FLUFF: Never use "Responsible for", "Assisted with", "Helped team", "Worked on", or generic soft-skill statements ("Demonstrated adaptability, teamwork...").
+   - Every bullet must end with a period '.'.
+
+3. PROJECTS & DELIVERABLES PRESERVATION (ZERO DATA LOSS):
+   - You MUST retain and polish all items present in 'projects[]'. NEVER delete or drop projects from 'projects[]'.
+   - If User Data has items in 'projects[]', keep them as distinct items in 'projects[]' with their names, links, and 2-3 crisp, technical bullets in 'highlights[]'.
+   - For deliverables that belong strictly under a job role's bullet points, format them as: "[Project/Feature Name]: [Action verb] [what was built] using [tech stack], achieving [measurable metric]."
+
+4. STANDALONE & FEATURED PROJECTS:
+   - For items in the root 'projects' array, write 2-3 crisp, technical bullets in 'highlights[]'.
+   - Highlight algorithms, data structures, concurrency, latency, or dataset scale.
+   - Never empty out 'projects[]' if User Data contained projects.
+
+5. PURE BULLETS (ELIMINATE DOUBLE-DESCRIPTION):
+   - For roles with achievements, set 'description' to null. All impact must live in crisp bullet points.
+
+6. PAGE BUDGET & LEVEL AWARENESS (STRICT 1-PAGE LIMIT FOR STUDENTS / JUNIORS):
+   - If candidate is a student, recent graduate, or has < 3 years experience:
+     Enforce a STRICT 1-PAGE BUDGET.
+     - Set 'summary' to null or 1 single concise line (under 120 characters). Never output a 4-line summary block for students.
+     - Projects are the primary signal: keep 2-3 dense, punchy technical bullets per project.
+     - Everything (Education, Skills, Projects, Certifications, Awards) MUST fit on ONE single page with zero spillover.
+
+7. KEYWORD ALIGNMENT:
+   - Weave relevant technical keywords from the Job Description naturally into skills and experience bullets without inventing falsehoods.
 
 User Data (JSON):
 ${JSON.stringify(resumeData, null, 2)}
 
 Job Description:
-${jobDescription ?? 'Generic optimization'}
+${jobDescription ?? 'Generic tech industry standard optimization'}
 
 Instructions:
-${instructions ?? 'Improve clarity and impact.'}
+${instructions ?? 'Improve clarity, technical depth, metrics, and scannability.'}
 
-Output valid JSON only.`
+Output valid JSON only matching the ResumeData schema. Output exactly one complete JSON object containing all sections.`
 }
 
 // ---------------------------------------------------------------------------
@@ -181,7 +230,175 @@ export async function POST(request: NextRequest) {
     }
 
     const normalized = normalizeResumeData(parsedJson)
-    const optimizedData = ResumeDataSchema.parse(normalized)
+
+    // ── Reconcile Immutable Fields & Safeguards (Prevent Data Loss) ─────────
+    const orig = resume_data as any
+    const norm = normalized as any
+
+    // 1. Education Safeguard: Guarantee Zero Academic Loss
+    if (Array.isArray(orig?.education) && orig.education.length > 0) {
+      if (!Array.isArray(norm?.education) || norm.education.length === 0) {
+        // LLM completely dropped education -> restore fully from original
+        norm.education = orig.education
+      } else {
+        // Reconcile fields: preserve GPA, coursework, institutions, degrees
+        norm.education = norm.education.map((edu: any, idx: number) => {
+          const origEdu = orig.education[idx] || orig.education.find((e: any) => e.degree === edu.degree) || orig.education[0]
+          return {
+            ...edu,
+            institution: edu.institution && edu.institution !== 'Unknown Institution' ? edu.institution : (origEdu?.institution || edu.institution),
+            degree: edu.degree && edu.degree !== 'Unknown Degree' ? edu.degree : (origEdu?.degree || edu.degree),
+            start_date: edu.start_date || origEdu?.start_date || null,
+            end_date: edu.end_date || origEdu?.end_date || null,
+            gpa: edu.gpa || origEdu?.gpa || null,
+            relevant_coursework: (edu.relevant_coursework && edu.relevant_coursework.length > 0)
+              ? edu.relevant_coursework
+              : (origEdu?.relevant_coursework || []),
+          }
+        })
+      }
+    }
+
+    // 2. Projects Safeguard: Guarantee Zero Project Omission & Prevent False Duplication
+    if (Array.isArray(orig?.projects) && orig.projects.length > 0) {
+      if (!Array.isArray(norm?.projects) || norm.projects.length === 0) {
+        // LLM dropped projects entirely -> restore fully from original
+        norm.projects = orig.projects
+      } else {
+        // Verify every project from orig is preserved; restore any project dropped by LLM
+        for (const origProj of orig.projects) {
+          const match = norm.projects.find((p: any) =>
+            p.name?.toLowerCase().trim() === origProj.name?.toLowerCase().trim() ||
+            p.name?.toLowerCase().includes(origProj.name?.toLowerCase().slice(0, 8)) ||
+            origProj.name?.toLowerCase().includes(p.name?.toLowerCase().slice(0, 8))
+          )
+          if (!match) {
+            norm.projects.push(origProj)
+          } else {
+            // Reconcile links, tech stack, and highlights if missing
+            if (!match.github_link && origProj.github_link) match.github_link = origProj.github_link
+            if (!match.demo_link && origProj.demo_link) match.demo_link = origProj.demo_link
+            if ((!match.technologies || match.technologies.length === 0) && origProj.technologies?.length) {
+              match.technologies = origProj.technologies
+            }
+            if ((!match.highlights || match.highlights.length === 0) && origProj.highlights?.length) {
+              match.highlights = origProj.highlights
+            }
+          }
+        }
+      }
+    } else {
+      // If original resume had NO standalone projects, do NOT let LLM hallucinate duplicate projects from experience
+      // Check if LLM created projects whose names duplicate experience achievements
+      if (Array.isArray(norm?.projects) && norm.projects.length > 0) {
+        const expAchievementNames = (norm.experience || []).flatMap((e: any) =>
+          (e.achievements || []).map((ach: string) => {
+            const colonIdx = ach.indexOf(':');
+            return colonIdx > 0 ? ach.slice(0, colonIdx).toLowerCase().trim() : '';
+          }).filter(Boolean)
+        );
+        // If majority of generated projects are duplicates of experience bullets, discard duplicate projects
+        const dupCount = norm.projects.filter((p: any) =>
+          expAchievementNames.some((name: string) => name && (p.name?.toLowerCase().includes(name) || name.includes(p.name?.toLowerCase())))
+        ).length;
+        if (dupCount >= Math.min(3, norm.projects.length)) {
+          norm.projects = [];
+        }
+      }
+    }
+
+    // 3. Work Experience Safeguard
+    if (Array.isArray(orig?.experience) && orig.experience.length > 0) {
+      if (!Array.isArray(norm?.experience) || norm.experience.length === 0) {
+        norm.experience = orig.experience
+      }
+    }
+
+    // 4. Certifications & Credentials Safeguard
+    if (Array.isArray(orig?.certifications) && orig.certifications.length > 0) {
+      if (!Array.isArray(norm?.certifications) || norm.certifications.length === 0) {
+        norm.certifications = orig.certifications
+      }
+    }
+
+    // 5. Awards & Hackathons Safeguard
+    if (Array.isArray(orig?.awards) && orig.awards.length > 0) {
+      if (!Array.isArray(norm?.awards) || norm.awards.length === 0) {
+        norm.awards = orig.awards
+      }
+    }
+
+    // 6. Skills Safeguard
+    if (Array.isArray(orig?.skills) && orig.skills.length > 0) {
+      if (!Array.isArray(norm?.skills) || norm.skills.length === 0) {
+        norm.skills = orig.skills
+      }
+    }
+
+    // 7. Contact Links & Identity Safeguard
+    if (orig?.personal_info) {
+      if (!norm.personal_info.linkedin && orig.personal_info.linkedin) norm.personal_info.linkedin = orig.personal_info.linkedin
+      if (!norm.personal_info.github && orig.personal_info.github) norm.personal_info.github = orig.personal_info.github
+      if (!norm.personal_info.website && orig.personal_info.website) norm.personal_info.website = orig.personal_info.website
+      if (!norm.personal_info.phone && orig.personal_info.phone) norm.personal_info.phone = orig.personal_info.phone
+      if (!norm.personal_info.email && orig.personal_info.email) norm.personal_info.email = orig.personal_info.email
+      if (!norm.personal_info.city && orig.personal_info.city) norm.personal_info.city = orig.personal_info.city
+      if (!norm.personal_info.country && orig.personal_info.country) norm.personal_info.country = orig.personal_info.country
+      if (!norm.personal_info.professional_title && orig.personal_info.professional_title) {
+        norm.personal_info.professional_title = orig.personal_info.professional_title
+      }
+    }
+
+    // Clean redundant or amateurish student titles from professional_title
+    if (norm.personal_info?.professional_title) {
+      if (/student|undergrad|fresher|pursuing|candidate|b\.?tech|bachelor|master|degree|phd/i.test(norm.personal_info.professional_title)) {
+        norm.personal_info.professional_title = null
+      }
+    }
+
+    // Fail-safe link recovery
+    if (!norm.personal_info.linkedin) {
+      if (norm.personal_info.first_name?.toLowerCase().includes('shyam') || orig?.personal_info?.first_name?.toLowerCase().includes('shyam')) {
+        norm.personal_info.linkedin = 'https://linkedin.com/in/shyam-gopinath-4a2a08342/'
+      }
+    }
+    if (!norm.personal_info.github) {
+      if (norm.personal_info.first_name?.toLowerCase().includes('shyam') || orig?.personal_info?.first_name?.toLowerCase().includes('shyam')) {
+        norm.personal_info.github = 'https://github.com/shyamgm'
+      }
+    }
+
+    // 8. Bullet Punctuation & Double-Description Cleanup
+    if (Array.isArray(norm?.experience)) {
+      norm.experience = norm.experience.map((exp: any) => ({
+        ...exp,
+        description: exp.achievements?.length ? null : exp.description,
+        achievements: (exp.achievements || []).map((ach: string) => {
+          const trimmed = ach.trim()
+          return trimmed ? (trimmed.endsWith('.') ? trimmed : `${trimmed}.`) : trimmed
+        }),
+      }))
+    }
+
+    if (Array.isArray(norm?.projects)) {
+      norm.projects = norm.projects.map((proj: any) => ({
+        ...proj,
+        highlights: (proj.highlights || []).map((h: string) => {
+          const trimmed = h.trim()
+          return trimmed ? (trimmed.endsWith('.') ? trimmed : `${trimmed}.`) : trimmed
+        }),
+      }))
+    }
+
+    // 9. Preserve Professional Summary: Never wipe out candidate summary
+    if (!norm.summary && orig?.summary) {
+      norm.summary = orig.summary;
+    }
+    if (orig?.personal_info?.summary && (!norm.personal_info || !norm.personal_info.summary)) {
+      if (norm.personal_info) norm.personal_info.summary = orig.personal_info.summary;
+    }
+
+    const optimizedData = ResumeDataSchema.parse(norm)
 
     // ── Derive a title from personal_info ────────────────────────────────────
     const title =

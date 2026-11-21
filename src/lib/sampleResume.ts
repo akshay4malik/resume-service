@@ -23,6 +23,7 @@ export const COMPREHENSIVE_SAMPLE_RESUME: ResumeData = {
       start_date: '2022',
       end_date: 'Present',
       current: true,
+      category: 'work',
       description:
         'Lead engineering architecture and technical strategy for enterprise cloud services serving 4.5M active monthly users.',
       achievements: [
@@ -38,6 +39,7 @@ export const COMPREHENSIVE_SAMPLE_RESUME: ResumeData = {
       start_date: '2019',
       end_date: '2022',
       current: false,
+      category: 'work',
       description:
         'Owned customer-facing telemetry dashboard and automated analytics reporting pipeline.',
       achievements: [
@@ -53,6 +55,7 @@ export const COMPREHENSIVE_SAMPLE_RESUME: ResumeData = {
       start_date: '2017',
       end_date: '2019',
       current: false,
+      category: 'work',
       description:
         'Engineered RESTful APIs and distributed data processing pipelines using Node.js and PostgreSQL.',
       achievements: [
@@ -100,13 +103,32 @@ export const COMPREHENSIVE_SAMPLE_RESUME: ResumeData = {
       name: 'Serverless Resume Engine',
       description:
         'Engineered high-concurrency client-side PDF synthesis engine rendering ATS-compliant documents with zero server latency.',
+      highlights: [
+        'Engineered high-concurrency client-side PDF synthesis engine rendering ATS-compliant documents with zero server latency.',
+        'Architected dynamic modular template system using React-PDF, reducing document generation time by 60%.',
+        'Implemented strict typography budget calculations guaranteeing zero orphan overflow on single-page resumes.',
+      ],
       technologies: ['Next.js', 'TypeScript', 'Web Workers', '@react-pdf/renderer'],
     },
     {
       name: 'Distributed Task Queue',
       description:
         'Built high-throughput distributed message processing queue handling 100k+ events/sec with strict deduplication.',
+      highlights: [
+        'Built high-throughput distributed message processing queue handling 100k+ events/sec with strict deduplication.',
+        'Implemented Redis raft-based consensus cluster ensuring 99.999% uptime under high partition churn.',
+      ],
       technologies: ['Go', 'Redis', 'Docker', 'gRPC'],
+    },
+  ],
+  certifications: [
+    {
+      name: 'AWS Certified Solutions Architect – Professional',
+      issuer: 'Amazon Web Services',
+      issue_date: '2023',
+      expiry_date: '2026',
+      credential_id: 'AWS-PSA-94821',
+      verification_url: 'https://aws.amazon.com/verification',
     },
   ],
   awards: [

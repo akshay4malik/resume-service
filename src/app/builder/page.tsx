@@ -3,7 +3,7 @@
 import React, { useState, useEffect, Suspense } from 'react';
 import { useSearchParams } from 'next/navigation';
 import { ClientResumePreview } from '@/components/pdf/ClientResumePreview';
-import { TEMPLATES } from '@/components/pdf/DynamicResumeTemplate';
+import { TEMPLATES } from '@/lib/templates';
 import { ResumeData } from '@/lib/schemas/resume';
 import { COMPREHENSIVE_SAMPLE_RESUME } from '@/lib/sampleResume';
 import { UserMenu } from '@/components/auth/UserMenu';
@@ -385,9 +385,9 @@ function BuilderStudioContent() {
               <div className="flex items-center justify-between mb-3">
                 <h2 className="text-sm font-semibold text-ink-dark flex items-center gap-2">
                   <LayoutTemplate className="w-4 h-4 text-sky-600" />
-                  3. Select Template Style
+                  3. Select Resume Format
                 </h2>
-                <span className="text-[11px] text-ink-muted font-mono">{TEMPLATES.length} ATS-Safe Designs</span>
+                <span className="text-[11px] text-ink-muted font-mono">Multiple Top Class Formats</span>
               </div>
 
               <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5">

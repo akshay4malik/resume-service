@@ -47,6 +47,7 @@ export const ExperienceSchema = z.object({
   start_date:   z.string().default(''),
   end_date:     z.string().nullable().optional(),
   current:      z.boolean().default(false),
+  category:     z.enum(['work', 'internship', 'hackathon', 'volunteering']).default('work').optional(),
   description:  z.string().nullable().optional(),
   achievements: z.array(z.string()).default([]),
 })
@@ -54,11 +55,21 @@ export const ExperienceSchema = z.object({
 export const ProjectSchema = z.object({
   name:         z.string().default(''),
   description:  z.string().default(''),
+  highlights:   z.array(z.string()).default([]),
   technologies: z.array(z.string()).default([]),
   start_date:   z.string().nullable().optional(),
   end_date:     z.string().nullable().optional(),
   demo_link:    z.string().nullable().optional(),
   github_link:  z.string().nullable().optional(),
+})
+
+export const CertificationSchema = z.object({
+  name:             z.string().default(''),
+  issuer:           z.string().default(''),
+  issue_date:       z.string().nullable().optional(),
+  expiry_date:      z.string().nullable().optional(),
+  credential_id:    z.string().nullable().optional(),
+  verification_url: z.string().nullable().optional(),
 })
 
 export const SkillSchema = z.object({
@@ -95,16 +106,17 @@ export const ReferenceSchema = z.object({
 })
 
 export const ResumeDataSchema = z.object({
-  personal_info: PersonalInfoSchema,
-  education:     z.array(EducationSchema).default([]),
-  experience:    z.array(ExperienceSchema).default([]),
-  skills:        z.array(SkillSchema).default([]),
-  projects:      z.array(ProjectSchema).default([]),
-  languages:     z.array(LanguageSchema).default([]),
-  awards:        z.array(AwardSchema).default([]),
-  publications:  z.array(PublicationSchema).default([]),
-  interests:     z.array(z.string()).default([]),
-  references:    z.array(ReferenceSchema).default([]),
+  personal_info:  PersonalInfoSchema,
+  education:      z.array(EducationSchema).default([]),
+  experience:     z.array(ExperienceSchema).default([]),
+  skills:         z.array(SkillSchema).default([]),
+  projects:       z.array(ProjectSchema).default([]),
+  certifications: z.array(CertificationSchema).default([]),
+  languages:      z.array(LanguageSchema).default([]),
+  awards:         z.array(AwardSchema).default([]),
+  publications:   z.array(PublicationSchema).default([]),
+  interests:      z.array(z.string()).default([]),
+  references:     z.array(ReferenceSchema).default([]),
 })
 
 // =============================================================================
@@ -115,6 +127,7 @@ export type PersonalInfo  = z.infer<typeof PersonalInfoSchema>
 export type Education     = z.infer<typeof EducationSchema>
 export type Experience    = z.infer<typeof ExperienceSchema>
 export type Project       = z.infer<typeof ProjectSchema>
+export type Certification = z.infer<typeof CertificationSchema>
 export type Skill         = z.infer<typeof SkillSchema>
 export type Publication   = z.infer<typeof PublicationSchema>
 export type Award         = z.infer<typeof AwardSchema>
@@ -194,6 +207,10 @@ export function normalizeResumeData(raw: Record<string, unknown>): Record<string
   // ── experience ─────────────────────────────────────────────────────────────
   const experience = toArray<unknown>(raw.experience).map((item) => {
     const e = (item != null && typeof item === 'object' ? item : {}) as Record<string, unknown>
+    const categoryRaw = toStr(e.category, 'work').toLowerCase()
+    const validCategory = ['work', 'internship', 'hackathon', 'volunteering'].includes(categoryRaw)
+      ? (categoryRaw as 'work' | 'internship' | 'hackathon' | 'volunteering')
+      : 'work'
     return {
       job_title:    toStr(e.job_title, 'Unknown Title'),
       company:      toStr(e.company,   'Unknown Company'),
@@ -201,6 +218,7 @@ export function normalizeResumeData(raw: Record<string, unknown>): Record<string
       start_date:   toStr(e.start_date, ''),
       end_date:     toNullStr(e.end_date),
       current:      Boolean(e.current),
+      category:     validCategory,
       description:  toNullStr(e.description),
       achievements: toStrArray(e.achievements),
     }
@@ -209,14 +227,50 @@ export function normalizeResumeData(raw: Record<string, unknown>): Record<string
   // ── projects ───────────────────────────────────────────────────────────────
   const projects = toArray<unknown>(raw.projects).map((item) => {
     const p = (item != null && typeof item === 'object' ? item : {}) as Record<string, unknown>
+    let highlights = toStrArray(p.highlights)
+    const desc = toStr(p.description, '')
+    // Fallback: If highlights is empty but description has multiple lines or bullet points, split into highlights
+    if (highlights.length === 0 && desc) {
+      const lines = desc
+        .split(/\r?\n|[•●▪-]\s+/)
+        .map((s) => s.trim())
+        .filter((s) => s.length > 0)
+      if (lines.length > 1) {
+        highlights = lines
+      }
+    }
     return {
       name:         toStr(p.name,        'Unknown Project'),
-      description:  toStr(p.description, ''),
+      description:  desc,
+      highlights,
       technologies: toStrArray(p.technologies),
       start_date:   toNullStr(p.start_date),
       end_date:     toNullStr(p.end_date),
       demo_link:    toNullStr(p.demo_link),
       github_link:  toNullStr(p.github_link),
+    }
+  })
+
+  // ── certifications ─────────────────────────────────────────────────────────
+  let certifications = toArray<unknown>(raw.certifications).map((item) => {
+    if (typeof item === 'string') {
+      return {
+        name:             item.trim(),
+        issuer:           '',
+        issue_date:       null,
+        expiry_date:      null,
+        credential_id:    null,
+        verification_url: null,
+      }
+    }
+    const c = (item != null && typeof item === 'object' ? item : {}) as Record<string, unknown>
+    return {
+      name:             toStr(c.name,             'Certificate'),
+      issuer:           toStr(c.issuer,           ''),
+      issue_date:       toNullStr(c.issue_date),
+      expiry_date:      toNullStr(c.expiry_date),
+      credential_id:    toNullStr(c.credential_id),
+      verification_url: toNullStr(c.verification_url),
     }
   })
 
@@ -229,7 +283,7 @@ export function normalizeResumeData(raw: Record<string, unknown>): Record<string
     }
   })
 
-  // ── awards ─────────────────────────────────────────────────────────────────
+  // ── awards & certifications fallback migration ───────────────────────────
   // Python handles both string and object formats
   const awards = toArray<unknown>(raw.awards).map((item) => {
     if (typeof item === 'string') {
@@ -248,6 +302,28 @@ export function normalizeResumeData(raw: Record<string, unknown>): Record<string
       description:  toNullStr(a.description),
     }
   })
+
+  // If certifications is empty, check if awards contains certifications to migrate
+  if (certifications.length === 0 && awards.length > 0) {
+    const certKeywords = ['certified', 'certificate', 'certification', 'aws', 'google cloud', 'azure', 'cka', 'pmp', 'comptia', 'cisco']
+    const migratedCerts: typeof certifications = []
+    for (const aw of awards) {
+      const lower = aw.title.toLowerCase()
+      if (certKeywords.some((k) => lower.includes(k))) {
+        migratedCerts.push({
+          name:             aw.title,
+          issuer:           aw.organization !== 'Unknown' ? aw.organization : '',
+          issue_date:       aw.year || null,
+          expiry_date:      null,
+          credential_id:    null,
+          verification_url: null,
+        })
+      }
+    }
+    if (migratedCerts.length > 0) {
+      certifications = migratedCerts
+    }
+  }
 
   // ── languages ──────────────────────────────────────────────────────────────
   // Python handles both string and object formats
@@ -298,6 +374,7 @@ export function normalizeResumeData(raw: Record<string, unknown>): Record<string
     experience,
     skills,
     projects,
+    certifications,
     languages,
     awards,
     publications,

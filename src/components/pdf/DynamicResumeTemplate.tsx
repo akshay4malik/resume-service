@@ -8,25 +8,10 @@ import { Template17 } from './templates/Template17';
 import { Template19 } from './templates/Template19';
 import { Template20 } from './templates/Template20';
 import { Template21 } from './templates/Template21';
+import { TEMPLATES, TemplateDefinition } from '@/lib/templates';
 
-export interface TemplateDefinition {
-  id: string;
-  name: string;
-  category: string;
-  description: string;
-  previewUrl: string;
-}
-
-export const TEMPLATES: TemplateDefinition[] = [
-  { id: 'template1', name: 'Professional Classic', category: 'Executive', description: 'Clean, ATS-friendly corporate standard.', previewUrl: '/previews/template1_preview.png' },
-  { id: 'template12', name: 'Modern Minimal', category: 'Tech', description: 'Minimalist with crisp teal accents.', previewUrl: '/previews/template12_preview.png' },
-  { id: 'template15', name: 'Academic CV', category: 'Academic', description: 'Serif academic typography for research & higher education.', previewUrl: '/previews/template15_preview.png' },
-  { id: 'template16', name: 'ATS-Optimized', category: 'General', description: 'Maximized parsing efficiency for applicant tracking algorithms.', previewUrl: '/previews/template16_preview.png' },
-  { id: 'template17', name: 'Tech Startup', category: 'Developer', description: 'Developer-oriented with badge highlights and modern blue accents.', previewUrl: '/previews/template17_preview.png' },
-  { id: 'template19', name: 'International Format', category: 'Corporate', description: 'Structured corporate format with block sections and navy banners.', previewUrl: '/previews/template19_preview.png' },
-  { id: 'template20', name: 'Classic Two-Column', category: 'Creative', description: 'Sidebar profile for skills and contact; wide column for experience.', previewUrl: '/previews/template20_preview.png' },
-  { id: 'template21', name: 'Analyst Professional', category: 'Finance', description: 'High-density, structured layout for data analysts and consultants.', previewUrl: '/previews/template21_preview.png' },
-];
+export type { TemplateDefinition };
+export { TEMPLATES };
 
 export const DynamicResumeTemplate: React.FC<{ templateId?: string; data: ResumeData }> = ({
   templateId = 'template1',

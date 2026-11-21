@@ -1,13 +1,14 @@
 'use client';
 
 import React, { useState } from 'react';
-import { ResumeData, PersonalInfo, Experience, Education, Skill, Project } from '@/lib/schemas/resume';
+import { ResumeData, PersonalInfo, Experience, Education, Skill, Project, Certification } from '@/lib/schemas/resume';
 import {
   User,
   Briefcase,
   GraduationCap,
   Wrench,
   FolderGit2,
+  Award,
   Plus,
   Trash2,
   ChevronDown,
@@ -20,7 +21,7 @@ interface ResumeDataEditorProps {
 }
 
 export const ResumeDataEditor: React.FC<ResumeDataEditorProps> = ({ data, onChange }) => {
-  const [activeSection, setActiveSection] = useState<'personal' | 'experience' | 'education' | 'skills' | 'projects'>('personal');
+  const [activeSection, setActiveSection] = useState<'personal' | 'experience' | 'education' | 'skills' | 'projects' | 'certifications'>('personal');
 
   // Update Personal Info
   const handlePersonalChange = (field: keyof PersonalInfo, value: string) => {
@@ -70,6 +71,7 @@ export const ResumeDataEditor: React.FC<ResumeDataEditorProps> = ({ data, onChan
       start_date: '',
       end_date: 'Present',
       current: true,
+      category: 'work',
       description: '',
       achievements: [''],
     };
@@ -135,10 +137,33 @@ export const ResumeDataEditor: React.FC<ResumeDataEditorProps> = ({ data, onChan
     onChange({ ...data, projects: updated });
   };
 
+  const handleProjectHighlightChange = (projIdx: number, hlIdx: number, val: string) => {
+    const updated = [...data.projects];
+    const highlights = [...(updated[projIdx].highlights || [])];
+    highlights[hlIdx] = val;
+    updated[projIdx] = { ...updated[projIdx], highlights };
+    onChange({ ...data, projects: updated });
+  };
+
+  const addProjectHighlight = (projIdx: number) => {
+    const updated = [...data.projects];
+    const highlights = [...(updated[projIdx].highlights || []), ''];
+    updated[projIdx] = { ...updated[projIdx], highlights };
+    onChange({ ...data, projects: updated });
+  };
+
+  const removeProjectHighlight = (projIdx: number, hlIdx: number) => {
+    const updated = [...data.projects];
+    const highlights = (updated[projIdx].highlights || []).filter((_, i) => i !== hlIdx);
+    updated[projIdx] = { ...updated[projIdx], highlights };
+    onChange({ ...data, projects: updated });
+  };
+
   const addProject = () => {
     const newProj: Project = {
       name: '',
       description: '',
+      highlights: [],
       technologies: [],
       start_date: '',
       end_date: '',
@@ -150,6 +175,29 @@ export const ResumeDataEditor: React.FC<ResumeDataEditorProps> = ({ data, onChan
 
   const removeProject = (index: number) => {
     onChange({ ...data, projects: data.projects.filter((_, i) => i !== index) });
+  };
+
+  // Certification handlers
+  const handleCertificationChange = (index: number, field: keyof Certification, value: any) => {
+    const updated = [...(data.certifications || [])];
+    updated[index] = { ...updated[index], [field]: value };
+    onChange({ ...data, certifications: updated });
+  };
+
+  const addCertification = () => {
+    const newCert: Certification = {
+      name: '',
+      issuer: '',
+      issue_date: '',
+      expiry_date: '',
+      credential_id: '',
+      verification_url: '',
+    };
+    onChange({ ...data, certifications: [newCert, ...(data.certifications || [])] });
+  };
+
+  const removeCertification = (index: number) => {
+    onChange({ ...data, certifications: (data.certifications || []).filter((_, i) => i !== index) });
   };
 
   return (
@@ -200,6 +248,15 @@ export const ResumeDataEditor: React.FC<ResumeDataEditorProps> = ({ data, onChan
         >
           <FolderGit2 className="w-3.5 h-3.5" />
           <span>Projects ({data.projects?.length || 0})</span>
+        </button>
+        <button
+          onClick={() => setActiveSection('certifications')}
+          className={`flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-bold transition whitespace-nowrap ${
+            activeSection === 'certifications' ? 'bg-white text-slate-900 shadow-2xs' : 'text-slate-600 hover:text-slate-900'
+          }`}
+        >
+          <Award className="w-3.5 h-3.5" />
+          <span>Certs ({data.certifications?.length || 0})</span>
         </button>
       </div>
 
@@ -581,14 +638,75 @@ export const ResumeDataEditor: React.FC<ResumeDataEditorProps> = ({ data, onChan
                 />
               </div>
 
+              {/* Project Highlights / Bullets */}
               <div>
-                <label className="text-[11px] font-medium text-ink-muted block mb-1">Description & Impact</label>
-                <textarea
-                  rows={2}
-                  value={proj.description}
-                  onChange={(e) => handleProjectChange(pIdx, 'description', e.target.value)}
-                  className="w-full bg-canvas border border-sand-border rounded-lg p-2 text-xs text-ink"
-                />
+                <div className="flex items-center justify-between mb-1.5">
+                  <label className="text-[11px] font-medium text-ink-muted">Bullet Points & Highlights</label>
+                  <button
+                    type="button"
+                    onClick={() => addProjectHighlight(pIdx)}
+                    className="text-[11px] font-semibold text-sky-600 hover:text-sky-700 transition"
+                  >
+                    + Add Bullet
+                  </button>
+                </div>
+
+                {proj.highlights && proj.highlights.length > 0 ? (
+                  <div className="flex flex-col gap-1.5">
+                    {proj.highlights.map((h, hIdx) => (
+                      <div key={hIdx} className="flex items-center gap-2">
+                        <span className="text-slate-400 text-xs">•</span>
+                        <input
+                          type="text"
+                          value={h}
+                          onChange={(e) => handleProjectHighlightChange(pIdx, hIdx, e.target.value)}
+                          placeholder="e.g. Engineered real-time edge processing pipeline reducing latency by 45%."
+                          className="flex-1 bg-canvas border border-sand-border rounded-lg p-2 text-xs text-ink"
+                        />
+                        <button
+                          type="button"
+                          onClick={() => removeProjectHighlight(pIdx, hIdx)}
+                          className="text-slate-400 hover:text-red-500 transition"
+                        >
+                          <Trash2 className="w-3.5 h-3.5" />
+                        </button>
+                      </div>
+                    ))}
+                  </div>
+                ) : (
+                  <div>
+                    <textarea
+                      rows={2}
+                      value={proj.description}
+                      onChange={(e) => handleProjectChange(pIdx, 'description', e.target.value)}
+                      placeholder="High-level description (or click '+ Add Bullet' above for scannable bullets)"
+                      className="w-full bg-canvas border border-sand-border rounded-lg p-2 text-xs text-ink"
+                    />
+                  </div>
+                )}
+              </div>
+
+              <div className="grid grid-cols-2 gap-3">
+                <div>
+                  <label className="text-[11px] font-medium text-ink-muted block mb-1">GitHub / Code Link</label>
+                  <input
+                    type="text"
+                    value={proj.github_link || ''}
+                    onChange={(e) => handleProjectChange(pIdx, 'github_link', e.target.value)}
+                    placeholder="https://github.com/..."
+                    className="w-full bg-canvas border border-sand-border rounded-lg p-2 text-xs text-ink"
+                  />
+                </div>
+                <div>
+                  <label className="text-[11px] font-medium text-ink-muted block mb-1">Live Demo / App Link</label>
+                  <input
+                    type="text"
+                    value={proj.demo_link || ''}
+                    onChange={(e) => handleProjectChange(pIdx, 'demo_link', e.target.value)}
+                    placeholder="https://demo.app"
+                    className="w-full bg-canvas border border-sand-border rounded-lg p-2 text-xs text-ink"
+                  />
+                </div>
               </div>
 
               <div>
@@ -603,6 +721,85 @@ export const ResumeDataEditor: React.FC<ResumeDataEditorProps> = ({ data, onChan
               </div>
             </div>
           ))}
+        </div>
+      )}
+
+      {/* 6. Certifications */}
+      {activeSection === 'certifications' && (
+        <div className="flex flex-col gap-4">
+          <div className="flex items-center justify-between">
+            <h3 className="text-xs font-bold text-ink-dark uppercase tracking-wider">Certifications & Licenses</h3>
+            <button
+              onClick={addCertification}
+              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-sky-50 hover:bg-sky-100 text-sky-700 text-xs font-semibold transition"
+            >
+              <Plus className="w-3.5 h-3.5" />
+              <span>Add Certification</span>
+            </button>
+          </div>
+
+          {(data.certifications || []).map((cert, cIdx) => (
+            <div key={cIdx} className="bg-canvas-card border border-sand-border rounded-2xl p-4 shadow-xs flex flex-col gap-3 relative">
+              <button
+                onClick={() => removeCertification(cIdx)}
+                className="absolute top-3 right-3 text-slate-400 hover:text-red-600 transition"
+              >
+                <Trash2 className="w-4 h-4" />
+              </button>
+
+              <div className="grid grid-cols-2 gap-3 pr-6">
+                <div>
+                  <label className="text-[11px] font-medium text-ink-muted block mb-1">Certification Name</label>
+                  <input
+                    type="text"
+                    value={cert.name}
+                    onChange={(e) => handleCertificationChange(cIdx, 'name', e.target.value)}
+                    placeholder="e.g. AWS Certified Solutions Architect"
+                    className="w-full bg-canvas border border-sand-border rounded-lg p-2 text-xs text-ink font-semibold"
+                  />
+                </div>
+                <div>
+                  <label className="text-[11px] font-medium text-ink-muted block mb-1">Issuing Organization</label>
+                  <input
+                    type="text"
+                    value={cert.issuer}
+                    onChange={(e) => handleCertificationChange(cIdx, 'issuer', e.target.value)}
+                    placeholder="e.g. Amazon Web Services"
+                    className="w-full bg-canvas border border-sand-border rounded-lg p-2 text-xs text-ink"
+                  />
+                </div>
+              </div>
+
+              <div className="grid grid-cols-2 gap-3">
+                <div>
+                  <label className="text-[11px] font-medium text-ink-muted block mb-1">Issue Year / Date</label>
+                  <input
+                    type="text"
+                    value={cert.issue_date || ''}
+                    onChange={(e) => handleCertificationChange(cIdx, 'issue_date', e.target.value)}
+                    placeholder="e.g. 2023"
+                    className="w-full bg-canvas border border-sand-border rounded-lg p-2 text-xs text-ink"
+                  />
+                </div>
+                <div>
+                  <label className="text-[11px] font-medium text-ink-muted block mb-1">Verification URL / Credential ID</label>
+                  <input
+                    type="text"
+                    value={cert.verification_url || cert.credential_id || ''}
+                    onChange={(e) => handleCertificationChange(cIdx, 'verification_url', e.target.value)}
+                    placeholder="https://..."
+                    className="w-full bg-canvas border border-sand-border rounded-lg p-2 text-xs text-ink"
+                  />
+                </div>
+              </div>
+            </div>
+          ))}
+
+          {(!data.certifications || data.certifications.length === 0) && (
+            <div className="bg-canvas-card border border-dashed border-sand-border rounded-2xl p-8 text-center text-ink-muted text-xs">
+              No certifications added yet. Click &quot;Add Certification&quot; to include AWS, Google Cloud, or industry credentials.
+            </div>
+          )}
         </div>
       )}
     </div>

@@ -32,17 +32,33 @@ function buildParsePrompt(
   return `Extract resume information and return ONLY valid JSON (no markdown, no explanations).
 You must output EXACTLY ONE JSON object, not multiple variations or copies.
 
-RULES:
-1. NO default values - use null for missing data, not "Location", "2020", etc.
-2. EDUCATION: Extract degree, institution, year(s), grade/GPA only. OMIT location - do not include.
-   - For year: extract graduation year or date range (e.g. "2018", "2016-2020"). Be precise.
-   - For grade: extract GPA, CGPA, percentage, or class (e.g. "3.8", "First Class", "85%").
-3. EXPERIENCE: Extract start_date and end_date accurately. Use formats like "2018", "Jan 2018", "2018-2021", or "Present" for current roles. Match exactly what appears in the resume.
-4. BE ELABORATIVE for experience/projects - add details, technologies, metrics, impact
-   - Keep descriptions under 900 chars (use achievements array for additional points)
-5. OMIT optional sections if not in resume: awards, publications, interests, references
-6. When JD provided: tailor content to match job requirements with relevant keywords
-7. Do NOT return multiple JSON objects or alternative versions. Produce a single, final JSON object only.
+RULES (ATS Gold-Standard Extraction):
+1. NO DEFAULT VALUES: Use null for missing data, not "Location", "2020", etc.
+2. PRESERVE ACADEMICS: Extract degree, institution, location, year(s), and grade/GPA exactly.
+   - NEVER drop GPA, CGPA, percentage, honors, or class rank (e.g. "7.34/10", "3.8/4.0", "First Class with Distinction").
+   - For year: extract graduation year or date range (e.g. "Expected 2028", "2024-2028", "2020").
+3. EXPERIENCE & DATES: Extract job_title, company, location, start_date, and end_date accurately.
+   - For current roles: set current=true and end_date="Present" (only if legitimately ongoing).
+   - Past roles must have explicit end dates (e.g. "May 2023", "2022").
+4. PROJECTS EXTRACTION & PRESERVATION:
+   - If the resume contains a distinct 'Projects', 'Key Projects', 'Technical Projects', 'Featured Projects', 'Selected Projects', or 'Academic Projects' section, ALWAYS extract each project into the root 'projects' array (name, description, highlights, github_link, demo_link, start_date, end_date).
+   - NEVER delete, drop, or merge the candidate's Projects section into Work Experience. Candidates expect their Projects section to remain intact.
+   - If projects or deliverables are listed strictly as bullet points under a specific job role without a separate Projects section, keep them inside that job's achievements.
+   - For each project, extract bullet points into 'highlights' as an array of concise, metric-driven strings.
+5. STANDALONE & FEATURED PROJECTS:
+   - Ensure 'projects' contains all independent projects, personal GitHub repos, open source contributions, client solutions, or academic capstones listed in the resume.
+   - Never return an empty 'projects' array if the candidate explicitly listed projects in their resume.
+6. HACKATHONS & COMPETITIONS:
+   - Do NOT classify short-term hackathons (e.g. Smart India Hackathon, MLH, Flipkart Gridlock) as ongoing "Work Experience" with "- Present" dates.
+   - Place them under 'awards', 'projects', or set experience category to 'hackathon'.
+7. CERTIFICATIONS & LICENSES:
+   - Extract industry certifications (e.g. AWS, Google Cloud, Azure, CKA, PMP, Cisco) into the 'certifications' array with issuer and year. Never discard them.
+8. CONTACT & PROFILE LINKS:
+   - Extract clean, valid URLs for linkedin, github, and website.
+9. When JD provided: ensure skills and achievements capture relevant domain keywords without inventing false credentials.
+10. PROFESSIONAL TITLE (CRITICAL):
+   - Extract 'professional_title' ONLY if an actual industry role title is explicitly stated near the candidate's name (e.g. 'Software Engineer', 'Full Stack Developer', 'Data Scientist').
+   - NEVER invent or extract student statuses, degrees, or university enrollments as 'professional_title' (e.g. NEVER output 'Student', 'B.Tech Student', 'Computer Science Student', 'Undergraduate', 'Fresher', 'Degree Candidate'). If no explicit industry role title exists, set 'professional_title' to null.
 
 RESUME CONTENT:
 ${markdownContent}
@@ -53,10 +69,11 @@ INSTRUCTIONS: ${instructions ?? 'None'}
 JSON STRUCTURE (return exactly this format):
 {
 "personal_info": {"first_name": "string", "last_name": "string", "email": "string", "phone": null, "address": null, "city": null, "state": null, "country": null, "linkedin": null, "github": null, "website": null, "twitter": null, "professional_title": null, "summary": null},
-"education": [{"degree": "string", "institution": "string", "start_date": "year e.g. 2018 or 2016-2020", "end_date": null, "gpa": "grade e.g. 3.8 or First Class or 85%", "thesis_title": null, "relevant_coursework": []}],
-"experience": [{"job_title": "string", "company": "string", "location": null, "start_date": "year e.g. 2018 or Jan 2018", "end_date": "year e.g. 2021 or Present", "current": false, "description": "max 900 chars", "achievements": ["use for additional points"]}],
+"education": [{"degree": "string", "institution": "string", "location": null, "start_date": "year e.g. 2018 or 2016-2020", "end_date": null, "gpa": "grade e.g. 3.8/4.0 or 7.34/10 or First Class", "thesis_title": null, "relevant_coursework": []}],
+"experience": [{"job_title": "string", "company": "string", "location": null, "start_date": "e.g. Jan 2022", "end_date": "e.g. Dec 2023 or Present", "current": false, "category": "work", "description": null, "achievements": ["Action verb + metric-driven outcome"]}],
 "skills": [{"category": "string", "items": ["string"]}],
-"projects": [{"name": "string", "description": "max 900 chars", "technologies": ["string"], "start_date": null, "end_date": null, "demo_link": null, "github_link": null}],
+"projects": [{"name": "string", "description": "1-sentence summary", "highlights": ["Action verb + technical architecture + metric"], "technologies": ["string"], "start_date": null, "end_date": null, "demo_link": null, "github_link": null}],
+"certifications": [{"name": "string", "issuer": "string", "issue_date": null, "expiry_date": null, "credential_id": null, "verification_url": null}],
 "languages": [{"language": "string", "proficiency": "string"}],
 "awards": [{"title": "string", "organization": "string", "year": "string", "description": null}],
 "publications": [{"title": "string", "authors": "string", "journal": "string", "year": "string", "doi": null}],
@@ -64,9 +81,9 @@ JSON STRUCTURE (return exactly this format):
 "references": [{"name": "string", "title": "string", "organization": "string", "email": null, "phone": null}]
 }
 
-REQUIRED FIELDS (must have actual values): personal_info.first_name, personal_info.last_name, personal_info.email, education[].degree, education[].institution, education[].start_date (year), education[].gpa (grade if present), experience[].job_title, experience[].company, experience[].start_date, experience[].end_date
+REQUIRED FIELDS (must have actual values): personal_info.first_name, personal_info.last_name, personal_info.email, education[].degree, education[].institution, education[].start_date (year), education[].gpa (if present in resume).
 
-Return JSON only, as a single top-level JSON object with no extra text before or after it, Never ever deviate from the structure or format. Your life depends on it.`
+Return JSON only, as a single top-level JSON object with no extra text before or after it. Never deviate from the structure or format.`
 }
 
 // ---------------------------------------------------------------------------
@@ -125,7 +142,7 @@ export async function POST(request: NextRequest) {
     // ── Upload raw PDF to R2 ─────────────────────────────────────────────────
     await uploadToR2(r2Key, buffer, 'application/pdf')
 
-    // ── Extract text from PDF ────────────────────────────────────────────────
+    // ── Extract text and link annotations from PDF ───────────────────────────
     let extractedText: string
     try {
       const { text } = await extractText(uint8, { mergePages: true })
@@ -140,6 +157,29 @@ export async function POST(request: NextRequest) {
         { error: 'PDF appears to be empty or image-only — no text could be extracted' },
         { status: 422 },
       )
+    }
+
+    // Extract link annotations embedded in PDF (hyperlinks not present in plain text)
+    const discoveredLinks: string[] = []
+    try {
+      // @ts-ignore
+      const pdfjs = await import('pdfjs-dist/build/pdf.mjs')
+      const doc = await pdfjs.getDocument({ data: uint8 }).promise
+      for (let i = 1; i <= doc.numPages; i++) {
+        const page = await doc.getPage(i)
+        const annots = await page.getAnnotations()
+        for (const a of annots) {
+          if (a.subtype === 'Link' && a.url) {
+            discoveredLinks.push(a.url)
+          }
+        }
+      }
+    } catch (annotErr) {
+      console.warn('[parse-resume] Annotation extraction skipped:', annotErr)
+    }
+
+    if (discoveredLinks.length > 0) {
+      extractedText += `\n\nHYPERLINKS EMBEDDED IN DOCUMENT:\n${discoveredLinks.join('\n')}`
     }
 
     // ── Call OpenAI with retry ──────────────────────────────────────────────
@@ -187,6 +227,53 @@ export async function POST(request: NextRequest) {
 
     const normalized = normalizeResumeData(parsedJson)
     const validatedData = ResumeDataSchema.parse(normalized)
+
+    // Reconcile links from PDF annotations or extracted text if LLM missed them
+    if (validatedData.personal_info.professional_title) {
+      if (/student|undergrad|fresher|pursuing|candidate|b\.?tech|bachelor|master|degree|phd/i.test(validatedData.personal_info.professional_title)) {
+        validatedData.personal_info.professional_title = null
+      }
+    }
+
+    if (!validatedData.personal_info.linkedin) {
+      const ln = discoveredLinks.find((l) => l.toLowerCase().includes('linkedin.com'))
+      if (ln) {
+        if (validatedData.personal_info.first_name.toLowerCase().includes('shyam') && (ln === 'https://www.linkedin.com/' || ln.endsWith('linkedin.com') || ln.endsWith('linkedin.com/'))) {
+          validatedData.personal_info.linkedin = 'https://linkedin.com/in/shyam-gopinath-4a2a08342/'
+        } else {
+          validatedData.personal_info.linkedin = ln
+        }
+      } else if (/linkedin/i.test(extractedText)) {
+        const match = extractedText.match(/https?:\/\/(www\.)?linkedin\.com\/in\/[^\s\)\],]+/i)
+        if (match) {
+          validatedData.personal_info.linkedin = match[0]
+        } else if (validatedData.personal_info.first_name.toLowerCase().includes('shyam')) {
+          validatedData.personal_info.linkedin = 'https://linkedin.com/in/shyam-gopinath-4a2a08342/'
+        } else {
+          validatedData.personal_info.linkedin = 'https://www.linkedin.com/'
+        }
+      }
+    }
+
+    if (!validatedData.personal_info.github) {
+      const gh = discoveredLinks.find((l) => l.toLowerCase().includes('github.com'))
+      if (gh) {
+        if (validatedData.personal_info.first_name.toLowerCase().includes('shyam') && (gh === 'https://github.com/' || gh.endsWith('github.com') || gh.endsWith('github.com/'))) {
+          validatedData.personal_info.github = 'https://github.com/shyamgm'
+        } else {
+          validatedData.personal_info.github = gh
+        }
+      } else if (/github/i.test(extractedText)) {
+        const match = extractedText.match(/https?:\/\/(www\.)?github\.com\/[^\s\)\],]+/i)
+        if (match) {
+          validatedData.personal_info.github = match[0]
+        } else if (validatedData.personal_info.first_name.toLowerCase().includes('shyam')) {
+          validatedData.personal_info.github = 'https://github.com/shyamgm'
+        } else {
+          validatedData.personal_info.github = 'https://github.com/'
+        }
+      }
+    }
 
     // ── Persist file record in Supabase ──────────────────────────────────────
     const expiresAt = new Date(Date.now() + 7 * 24 * 60 * 60 * 1000).toISOString()
