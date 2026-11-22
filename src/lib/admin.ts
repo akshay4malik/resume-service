@@ -14,36 +14,12 @@ import { SupabaseClient } from '@supabase/supabase-js'
 export const DEFAULT_ADMIN_EMAILS = ['air.akshaymalik@gmail.com']
 
 export function getAdminEmails(): string[] {
-  let envEmail = (
+  const envEmail = (
     process.env.ADMIN_EMAIL ||
     process.env.NEXT_PUBLIC_ADMIN_EMAIL ||
     process.env.ADMIN_EMAILS ||
     ''
   ).trim()
-
-  // In Node.js server environments, dynamically read .env.local or .env if process.env wasn't populated yet
-  if (!envEmail && typeof window === 'undefined') {
-    try {
-      const fs = eval('require("fs")')
-      const path = eval('require("path")')
-      for (const envFile of ['.env.local', '.env']) {
-        const envPath = path.join(process.cwd(), envFile)
-        if (fs.existsSync(envPath)) {
-          const content = fs.readFileSync(envPath, 'utf8')
-          const match = content.match(/^(?:NEXT_PUBLIC_)?ADMIN_EMAILS?\s*=\s*(.*)$/m)
-          if (match && match[1]) {
-            const fileVal = match[1].trim()
-            if (fileVal) {
-              envEmail = fileVal
-              break
-            }
-          }
-        }
-      }
-    } catch {
-      // Ignore if in runtime without fs access
-    }
-  }
 
   const list = envEmail
     .split(',')
