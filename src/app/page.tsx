@@ -19,6 +19,8 @@ import {
 import { TEMPLATES } from '@/lib/templates';
 import { UserMenu } from '@/components/auth/UserMenu';
 import { useGeoPricing } from '@/lib/useGeoPricing';
+import { FaqSection } from '@/components/seo/FaqSection';
+import { HOME_FAQS } from '@/lib/seo';
 
 export default function ReziInspiredHomePage() {
   const [selectedTemplateIndex, setSelectedTemplateIndex] = useState(0);
@@ -401,6 +403,9 @@ export default function ReziInspiredHomePage() {
         </div>
       </section>
 
+      {/* ── 5b. FAQ Section (SEO & AEO) ───────────────────────────────────── */}
+      <FaqSection faqs={HOME_FAQS} />
+
       {/* ── 6. Clean Minimalist Footer (Navigation Links & Compliance Policies) ── */}
       <footer className="bg-canvas border-t border-sand-border py-12 px-6">
         <div className="max-w-7xl mx-auto flex flex-col md:flex-row items-center justify-between text-xs text-ink-muted gap-4">
@@ -413,6 +418,9 @@ export default function ReziInspiredHomePage() {
             </Link>
             <Link href="/ranking" className="hover:text-ink-dark transition">
               For Recruiters
+            </Link>
+            <Link href="/blog" className="hover:text-ink-dark transition">
+              Blog
             </Link>
             <Link href="/terms" className="hover:text-ink-dark transition">
               Terms & Conditions

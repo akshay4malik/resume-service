@@ -18,6 +18,8 @@ import {
 } from 'lucide-react';
 import { UserMenu } from '@/components/auth/UserMenu';
 import { useGeoPricing } from '@/lib/useGeoPricing';
+import { FaqSection } from '@/components/seo/FaqSection';
+import { RANKING_FAQS } from '@/lib/seo';
 
 export default function ResumeRankerOverviewPage() {
   const { isIndia } = useGeoPricing();
@@ -292,6 +294,13 @@ export default function ResumeRankerOverviewPage() {
             </div>
           </div>
         </section>
+
+        {/* ── FAQ Section (SEO & AEO) ── */}
+        <FaqSection
+          faqs={RANKING_FAQS}
+          variant="ranking"
+          title="AI Candidate Ranking FAQ"
+        />
       </main>
 
       {/* ── Footer ── */}
@@ -303,6 +312,9 @@ export default function ResumeRankerOverviewPage() {
           <div className="flex flex-wrap items-center justify-center gap-x-6 gap-y-2 font-medium text-[#475569]">
             <Link href="/" className="hover:text-[#0F172A] transition">
               Resume Builder ({isIndia ? '₹50' : '$1'} / resume)
+            </Link>
+            <Link href="/blog" className="hover:text-[#0F172A] transition">
+              Blog
             </Link>
             <Link href="/terms" className="hover:text-[#0F172A] transition">
               Terms

@@ -1,0 +1,27 @@
+# Kestral AI Labs
+
+> Kestral AI Labs is an AI-powered career and recruiting platform providing an ATS Resume Builder for job seekers and a batch AI Candidate Ranking tool for recruiters, with pay-as-you-go pricing and zero subscriptions.
+
+## Core Products
+
+- **ATS Resume Builder** (`/builder`): Upload an existing PDF/DOCX resume or start from a recruiter-approved template, paste a target job description, tailor bullet points and keywords with AI, edit live, and export a clean vector PDF.
+- **AI Candidate Ranking** (`/ranking`): For recruiters and hiring teams. Upload a job description and batch-upload candidate PDF resumes to receive objective 0–100 match scores, explainable pros and cons, and sortable shortlists.
+
+## Pricing (Pay-As-You-Go Credits)
+
+- **Free Starter Credits**: 100 free credits upon signup (enough for 2 free resume builds or 50 free candidate resume ranks).
+- **Resume Build**: 50 credits per generated resume ($1 USD / ₹50 INR).
+- **Candidate Ranking**: 2 credits per candidate resume ($0.04 USD / ₹2 INR).
+- **No Subscriptions**: Credits never lock you into a monthly plan.
+
+## Key Pages
+
+- [Home](/) — Overview of the AI ATS Resume Builder, templates, and pricing.
+- [Resume Builder Studio](/builder) — Interactive resume upload, AI optimization, live editor, and PDF export.
+- [AI Candidate Ranking for Recruiters](/ranking) — Overview and pricing for batch candidate scoring.
+- [Blog](/blog) — Technical and product guides on ATS resume building and AI candidate ranking.
+- [How Kestral AI’s ATS Resume Builder Works](/blog/how-kestral-ai-ats-resume-builder-works) — Deep dive into zero-data-loss parsing, Google XYZ bullets, and vector PDF export.
+- [Inside Kestral AI Candidate Ranking](/blog/how-kestral-ai-candidate-ranking-works) — How batch PDF upload, atomic locking, and 0–100 AI scoring work.
+- [Contact Us](/contact) — Support and inquiries.
+- [Privacy Policy](/privacy) — Data handling and privacy practices.
+- [Terms & Conditions](/terms) — Terms of service.
