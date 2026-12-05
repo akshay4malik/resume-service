@@ -36,6 +36,13 @@ interface AdminStats {
   total_credits_consumed: number;
 }
 
+interface ServiceUsage {
+  resume_builds: number;
+  ranking_runs: number;
+  files_ranked: number;
+  cover_letters: number;
+}
+
 interface AdminUserRow {
   id: string;
   email: string;
@@ -45,6 +52,7 @@ interface AdminUserRow {
   total_purchased: number;
   total_consumed: number;
   resumes_count?: number;
+  service_usage?: ServiceUsage;
   is_paid: boolean;
 }
 
@@ -86,6 +94,7 @@ export default function AdminConsolePage() {
   const [usersList, setUsersList] = useState<AdminUserRow[]>([]);
   const [paymentsList, setPaymentsList] = useState<PaymentRow[]>([]);
   const [grantsList, setGrantsList] = useState<AdminGrantRow[]>([]);
+  const [setupWarning, setSetupWarning] = useState<string | null>(null);
   const [activeTab, setActiveTab] = useState<'users' | 'payments' | 'grants'>('users');
 
   // Form State for Granting Credits
@@ -150,6 +159,7 @@ export default function AdminConsolePage() {
         setUsersList(data.users || []);
         setPaymentsList(data.recent_payments || []);
         setGrantsList(data.recent_admin_grants || []);
+        setSetupWarning(data.setup_warning || null);
       } else {
         const err = await res.json();
         setGrantErrorMsg(err.error || 'Failed to fetch admin stats');
@@ -284,6 +294,16 @@ export default function AdminConsolePage() {
       </header>
 
       <main className="max-w-7xl mx-auto px-6 py-8">
+        {setupWarning && (
+          <div className="mb-6 rounded-2xl border border-amber-300 bg-amber-50 px-5 py-4 text-xs text-amber-900 flex items-start gap-3">
+            <AlertCircle className="w-4 h-4 text-amber-600 shrink-0 mt-0.5" />
+            <div>
+              <p className="font-bold text-amber-950">Admin Database Access Limited</p>
+              <p className="mt-1 leading-relaxed">{setupWarning}</p>
+            </div>
+          </div>
+        )}
+
         {/* KPI Cards Grid */}
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 mb-8">
           {/* Card 1: Total Users */}
@@ -586,55 +606,92 @@ export default function AdminConsolePage() {
                     <tr>
                       <th className="px-5 py-3">User Email</th>
                       <th className="px-5 py-3">Status</th>
-                      <th className="px-5 py-3">Current Balance</th>
-                      <th className="px-5 py-3">Total Purchased</th>
+                      <th className="px-5 py-3">Services Used</th>
+                      <th className="px-5 py-3">Credits (Bal / Used / Bought)</th>
                       <th className="px-5 py-3">Joined Date</th>
                       <th className="px-5 py-3 text-right">Quick Action</th>
                     </tr>
                   </thead>
                   <tbody className="divide-y divide-slate-100 font-medium">
-                    {filteredUsers.map((u) => (
-                      <tr key={u.id} className="hover:bg-slate-50/80 transition">
-                        <td className="px-5 py-3.5">
-                          <div className="font-bold text-slate-900">{u.email}</div>
-                          <div className="text-[10px] text-slate-400 font-mono">{u.id}</div>
-                        </td>
-                        <td className="px-5 py-3.5">
-                          {u.is_paid ? (
-                            <span className="inline-flex items-center gap-1 text-[11px] font-bold px-2 py-0.5 rounded-full bg-emerald-50 text-emerald-700 border border-emerald-200">
-                              <span className="w-1.5 h-1.5 rounded-full bg-emerald-500" />
-                              Paid Customer
-                            </span>
-                          ) : (
-                            <span className="inline-flex items-center gap-1 text-[11px] font-semibold px-2 py-0.5 rounded-full bg-slate-100 text-slate-600">
-                              Free Tier
-                            </span>
-                          )}
-                        </td>
-                        <td className="px-5 py-3.5">
-                          <span className="font-extrabold text-slate-900">{u.current_balance}</span>
-                          <span className="text-[10px] text-slate-400 ml-1">Credits</span>
-                        </td>
-                        <td className="px-5 py-3.5">
-                          <span className="text-slate-600">{u.total_purchased} Credits</span>
-                        </td>
-                        <td className="px-5 py-3.5 text-slate-400 text-[11px]">
-                          {new Date(u.created_at).toLocaleDateString()}
-                        </td>
-                        <td className="px-5 py-3.5 text-right">
-                          <button
-                            type="button"
-                            onClick={() => {
-                              setTargetEmail(u.email);
-                              window.scrollTo({ top: 180, behavior: 'smooth' });
-                            }}
-                            className="px-3 py-1 rounded-lg bg-indigo-50 hover:bg-indigo-100 text-indigo-700 text-xs font-bold transition cursor-pointer"
-                          >
-                            + Add Credits
-                          </button>
-                        </td>
-                      </tr>
-                    ))}
+                    {filteredUsers.map((u) => {
+                      const builds = u.service_usage?.resume_builds ?? u.resumes_count ?? 0;
+                      const filesRanked = u.service_usage?.files_ranked ?? 0;
+                      const rankingRuns = u.service_usage?.ranking_runs ?? 0;
+                      const coverLetters = u.service_usage?.cover_letters ?? 0;
+                      const hasUsage = builds > 0 || filesRanked > 0 || rankingRuns > 0 || coverLetters > 0;
+
+                      return (
+                        <tr key={u.id} className="hover:bg-slate-50/80 transition">
+                          <td className="px-5 py-3.5">
+                            <div className="font-bold text-slate-900">{u.email}</div>
+                            <div className="text-[10px] text-slate-400 font-mono">{u.id}</div>
+                          </td>
+                          <td className="px-5 py-3.5">
+                            {u.is_paid ? (
+                              <span className="inline-flex items-center gap-1 text-[11px] font-bold px-2 py-0.5 rounded-full bg-emerald-50 text-emerald-700 border border-emerald-200">
+                                <span className="w-1.5 h-1.5 rounded-full bg-emerald-500" />
+                                Paid Customer
+                              </span>
+                            ) : (
+                              <span className="inline-flex items-center gap-1 text-[11px] font-semibold px-2 py-0.5 rounded-full bg-slate-100 text-slate-600">
+                                Free Tier
+                              </span>
+                            )}
+                          </td>
+                          <td className="px-5 py-3.5">
+                            {!hasUsage ? (
+                              <span className="text-[11px] text-slate-400">No service usage yet</span>
+                            ) : (
+                              <div className="flex flex-wrap gap-1.5">
+                                {builds > 0 && (
+                                  <span className="inline-flex items-center gap-1 text-[11px] font-semibold px-2 py-0.5 rounded-md bg-sky-50 text-sky-700 border border-sky-200">
+                                    Builder: {builds}x
+                                  </span>
+                                )}
+                                {(filesRanked > 0 || rankingRuns > 0) && (
+                                  <span className="inline-flex items-center gap-1 text-[11px] font-semibold px-2 py-0.5 rounded-md bg-indigo-50 text-indigo-700 border border-indigo-200">
+                                    Ranker: {filesRanked > 0 ? `${filesRanked} files` : `${rankingRuns}x`}
+                                    {filesRanked > 0 && rankingRuns > 0 ? ` (${rankingRuns} runs)` : ''}
+                                  </span>
+                                )}
+                                {coverLetters > 0 && (
+                                  <span className="inline-flex items-center gap-1 text-[11px] font-semibold px-2 py-0.5 rounded-md bg-amber-50 text-amber-700 border border-amber-200">
+                                    Cover Letter: {coverLetters}x
+                                  </span>
+                                )}
+                              </div>
+                            )}
+                          </td>
+                          <td className="px-5 py-3.5">
+                            <div className="flex items-center gap-1.5">
+                              <span className="font-extrabold text-slate-900">{u.current_balance}</span>
+                              <span className="text-[10px] text-slate-400">bal</span>
+                              <span className="text-slate-300">•</span>
+                              <span className="text-slate-600">{u.total_consumed}</span>
+                              <span className="text-[10px] text-slate-400">used</span>
+                              <span className="text-slate-300">•</span>
+                              <span className="text-slate-600">{u.total_purchased}</span>
+                              <span className="text-[10px] text-slate-400">bought</span>
+                            </div>
+                          </td>
+                          <td className="px-5 py-3.5 text-slate-400 text-[11px]">
+                            {new Date(u.created_at).toLocaleDateString()}
+                          </td>
+                          <td className="px-5 py-3.5 text-right">
+                            <button
+                              type="button"
+                              onClick={() => {
+                                setTargetEmail(u.email);
+                                window.scrollTo({ top: 180, behavior: 'smooth' });
+                              }}
+                              className="px-3 py-1 rounded-lg bg-indigo-50 hover:bg-indigo-100 text-indigo-700 text-xs font-bold transition cursor-pointer"
+                            >
+                              + Add Credits
+                            </button>
+                          </td>
+                        </tr>
+                      );
+                    })}
                   </tbody>
                 </table>
               </div>

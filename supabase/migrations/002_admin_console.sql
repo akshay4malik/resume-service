@@ -178,7 +178,7 @@ BEGIN
   INTO v_total_credits_balance, v_total_credits_consumed
   FROM public.rb_credits;
 
-  -- Recent 50 users
+  -- All registered users with per-service usage counts
   SELECT jsonb_agg(u_row) INTO v_recent_users
   FROM (
     SELECT 
@@ -189,12 +189,26 @@ BEGIN
       COALESCE(c.current_balance, 100) AS current_balance,
       COALESCE(c.total_purchased, 0) AS total_purchased,
       COALESCE(c.total_consumed, 0) AS total_consumed,
-      (SELECT COUNT(*) FROM public.rb_resumes r WHERE r.user_id = u.id) AS resumes_count,
+      GREATEST(
+        (SELECT COUNT(*) FROM public.rb_resumes r WHERE r.user_id = u.id),
+        (SELECT COUNT(*) FROM public.rb_user_history h WHERE h.user_id = u.id AND h.service_type = 'RESUME_BUILD')
+      ) AS resumes_count,
+      jsonb_build_object(
+        'resume_builds', GREATEST(
+          (SELECT COUNT(*) FROM public.rb_resumes r WHERE r.user_id = u.id),
+          (SELECT COUNT(*) FROM public.rb_user_history h WHERE h.user_id = u.id AND h.service_type = 'RESUME_BUILD')
+        ),
+        'ranking_runs', (SELECT COUNT(*) FROM public.rb_user_history h WHERE h.user_id = u.id AND h.service_type = 'RESUME_RANKING'),
+        'files_ranked', (SELECT COUNT(*) FROM public.rb_files f WHERE f.user_id = u.id AND f.project_id IS NOT NULL),
+        'cover_letters', GREATEST(
+          (SELECT COUNT(*) FROM public.rb_user_history h WHERE h.user_id = u.id AND h.service_type = 'COVER_LETTER'),
+          (SELECT COUNT(*) FROM public.rb_files f WHERE f.user_id = u.id AND f.file_type = 'COVER_LETTER')
+        )
+      ) AS service_usage,
       EXISTS (SELECT 1 FROM public.rb_payments p WHERE p.user_id = u.id AND p.status = 'COMPLETED') AS is_paid
     FROM auth.users u
     LEFT JOIN public.rb_credits c ON c.user_id = u.id
     ORDER BY u.created_at DESC
-    LIMIT 50
   ) u_row;
 
   -- Recent 25 payments
